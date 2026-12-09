@@ -1,6 +1,6 @@
 /**
- * 零号扇区（NULLSECTOR v0.6）核心游戏引擎
- * 3D 潮玩手办精雕主角（18骨骼+上下身分离360°瞄准+6把3D实装武器）× 无缝PBR地牢 × UnrealBloom泛光
+ * 零号扇区（NULLSECTOR v0.7）核心游戏引擎
+ * 25帧精绘 2.5D 手办主角（4帧流畅交替跑动+无过曝+独立360°6把3D实装武器）× 墙边动态透视 × 无缝PBR地牢
  */
 
 import * as THREE from "three";
@@ -9,10 +9,9 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ProceduralAudioEngine, type SkillSfxId, type WeaponSfxId } from "../audio/proceduralAudio";
-import { createSoftBokehTexture } from "../render/animeCelMaterials";
+import { createSoftBokehTexture, wallCutawayUniforms } from "../render/animeCelMaterials";
 import { GameAssetLibrary } from "../render/assetLoader";
 import type { HD2DSpriteRig } from "../render/hd2dSprite";
-import type { Hero3DRig } from "../render/hero3dRig";
 import {
   createBossLaserBeam,
   createRamTelegraphStrip,
@@ -199,9 +198,9 @@ export class NullsectorEngine {
   private ambientMotes: THREE.Points;
   private moteOffsets: Float32Array;
 
-  // Player (星野凛 3D Nendoroid Rig)
+  // Player (星野凛 25-frame HD-2D + 360° 3D Weapon Orbiter)
   private playerDef: UnitDef;
-  private playerRig: Hero3DRig | null = null;
+  private playerRig: HD2DSpriteRig | null = null;
   private playerPos = new THREE.Vector3(0, 0, 0);
   private playerAimAngle = 0; // 0 = South facing camera (adorable hero reveal on spawn!)
   private playerHp = 150;
@@ -555,10 +554,15 @@ export class NullsectorEngine {
 
     const skin = this.meta.getEquippedSkin();
     if (!this.playerRig) {
-      this.playerRig = this.assets.spawnHero3D(skin.id, this.currentWeapon().id);
+      this.playerRig = this.assets.spawnUnitSprite(
+        this.playerDef,
+        skin.spriteAssetId,
+        skin.auraHex,
+        this.currentWeapon().id
+      );
       this.scene.add(this.playerRig.root);
     }
-    this.playerRig.setWeapon(this.currentWeapon().id);
+    this.playerRig.setWeapon?.(this.currentWeapon().id);
     this.applyActiveSkin();
 
     this.audio.unlock();
@@ -596,7 +600,7 @@ export class NullsectorEngine {
       this.elTitleHeroImg.src = skin.portraitPath;
     }
     if (this.playerRig) {
-      this.playerRig.setSkin(skin.id, skin.auraHex);
+      this.playerRig.setSpriteTexture(this.assets.getSpriteTexture(skin.spriteAssetId), skin.auraHex);
     }
     if (this.running) {
       this.syncHud();
@@ -1212,8 +1216,9 @@ export class NullsectorEngine {
       this.playerAimAngle = lerpAngle(this.playerAimAngle, travelAngle, Math.min(1, dt * 18));
     }
 
-    // Update 3D Nendoroid rig (continuous 360° upper-body aiming + distance-locked zero-skating run!)
+    // Update 25-frame HD-2D hero + 360° 3D weapon orbiter + real-time wall-edge cutaway!
     this.playerRig.root.position.copy(this.playerPos);
+    wallCutawayUniforms.uPlayerPos.value.copy(this.playerPos);
     this.playerRig.updateMotion(dt, {
       facingAngle: this.playerAimAngle,
       moving,
@@ -3194,7 +3199,7 @@ export class NullsectorEngine {
     if (idx < 0 || idx >= WEAPONS.length || idx === this.weaponIdx) return;
     this.weaponIdx = idx;
     this.reloadTimer = 0;
-    this.playerRig?.setWeapon(this.currentWeapon().id);
+    this.playerRig?.setWeapon?.(this.currentWeapon().id);
     this.syncWeaponHud();
   }
 

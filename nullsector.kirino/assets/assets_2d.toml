@@ -883,57 +883,57 @@ require_alpha = true
 max_file_kb = 256
 aspect_ratio = "1:1"
 
-# ---- 7. v0.5 HD-2D Designer-Toy Multi-Direction Hero Atlases & Enemy/Boss Sprites ----
+# ---- 7. v0.7 25-Frame Smooth HD-2D Multi-Direction Hero Atlases (5 Angles x [1 Idle + 4-Frame Run]) ----
 [[asset]]
 id = "sprite_hero_rin_classic"
-name = "Seinorin 8-Dir HD-2D Sprite Sheet (Classic)"
+name = "Seinorin 25-Frame HD-2D Sprite Sheet (Classic)"
 asset_kind = "2d"
 category = "sprite"
 path = "art/sprites/sprite_hero_rin_classic.png"
 entity_ref = "skin.skin_unit07_classic"
 license = "CC0-1.0"
-tags = ["sprite", "hd2d", "8dir", "rgba", "nano-banana-3"]
+tags = ["sprite", "hd2d", "8dir", "4frame-run", "rgba", "nano-banana-3"]
 [asset.budget]
 min_width_px = 2560
 max_width_px = 2560
-min_height_px = 1024
-max_height_px = 1024
+min_height_px = 2560
+max_height_px = 2560
 require_alpha = true
-max_file_kb = 2560
+max_file_kb = 4096
 
 [[asset]]
 id = "sprite_hero_rin_valkyrie"
-name = "Seinorin 8-Dir HD-2D Sprite Sheet (Valkyrie Frost)"
+name = "Seinorin 25-Frame HD-2D Sprite Sheet (Valkyrie Frost)"
 asset_kind = "2d"
 category = "sprite"
 path = "art/sprites/sprite_hero_rin_valkyrie.png"
 entity_ref = "skin.skin_cryo_valkyrie"
 license = "CC0-1.0"
-tags = ["sprite", "hd2d", "8dir", "rgba", "nano-banana-3"]
+tags = ["sprite", "hd2d", "8dir", "4frame-run", "rgba", "nano-banana-3"]
 [asset.budget]
 min_width_px = 2560
 max_width_px = 2560
-min_height_px = 1024
-max_height_px = 1024
+min_height_px = 2560
+max_height_px = 2560
 require_alpha = true
-max_file_kb = 2560
+max_file_kb = 4096
 
 [[asset]]
 id = "sprite_hero_rin_phantom"
-name = "Seinorin 8-Dir HD-2D Sprite Sheet (Phantom Zero)"
+name = "Seinorin 25-Frame HD-2D Sprite Sheet (Phantom Zero)"
 asset_kind = "2d"
 category = "sprite"
 path = "art/sprites/sprite_hero_rin_phantom.png"
 entity_ref = "skin.skin_crimson_phantom"
 license = "CC0-1.0"
-tags = ["sprite", "hd2d", "8dir", "rgba", "nano-banana-3"]
+tags = ["sprite", "hd2d", "8dir", "4frame-run", "rgba", "nano-banana-3"]
 [asset.budget]
 min_width_px = 2560
 max_width_px = 2560
-min_height_px = 1024
-max_height_px = 1024
+min_height_px = 2560
+max_height_px = 2560
 require_alpha = true
-max_file_kb = 2560
+max_file_kb = 4096
 
 [[asset]]
 id = "sprite_enemy_skitter"

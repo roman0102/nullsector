@@ -1,9 +1,12 @@
 /**
- * NULLSECTOR v0.5 — HD-2D Designer-Toy Character & Enemy Renderer
- * - 8-direction turnaround (5 painted Nano Banana 3 angles + seamless horizontal mirroring)
- * - Decoupled 2-frame run stride + squash-and-stretch + movement lean + independent recoil kick
- * - Real Three.js lighting response (MeshStandardMaterial), custom alpha shadow casting,
- *   grounded radial contact shadow disc, glowing facing arc indicator, and dash afterimages
+ * NULLSECTOR v0.7 — Cult-of-the-Lamb / Arknights Studio 2.5D Figurine Renderer
+ * - Hero: 25-frame (5x5) smooth atlas (5 angles x [1 Idle + 4-Frame Alternating Run Cycle])
+ *   with seamless mirroring (full 8-direction turnaround + angle hysteresis, zero flicker!)
+ * - Distance-locked 4-frame stride cadence (zero skating, zero 2-frame twitching, zero cartoon squash!)
+ * - Calibrated bloom-safe studio anime shading (preserves 100% of Nano Banana 3 hair/face detail
+ *   with ZERO white/pink overexposure while casting real directional shadows onto the PBR floor!)
+ * - Independent 360° smoothly-aimed 3D cyber weapon orbiter (all 6 weapons visibly swappable on 1-6,
+ *   natural 3D depth sorting in front/behind character, decoupled recoil & exact muzzle-tip tracking!)
  */
 
 import * as THREE from "three";
@@ -18,9 +21,9 @@ function getContactShadowTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   const grad = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
-  grad.addColorStop(0.0, "rgba(4, 7, 14, 0.78)");
-  grad.addColorStop(0.48, "rgba(4, 7, 14, 0.48)");
-  grad.addColorStop(0.8, "rgba(4, 7, 14, 0.14)");
+  grad.addColorStop(0.0, "rgba(4, 7, 14, 0.76)");
+  grad.addColorStop(0.50, "rgba(4, 7, 14, 0.44)");
+  grad.addColorStop(0.82, "rgba(4, 7, 14, 0.12)");
   grad.addColorStop(1.0, "rgba(4, 7, 14, 0.0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -41,28 +44,25 @@ function getFacingArcTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d")!;
   const c = size / 2;
 
-  // Subtle full foot ring
   ctx.beginPath();
   ctx.arc(c, c, 94, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
+  ctx.strokeStyle = "rgba(255,255,255,0.20)";
   ctx.lineWidth = 4;
   ctx.stroke();
 
-  // Bright directional pointer arc at +Z (canvas bottom = angle +PI/2)
   ctx.beginPath();
-  ctx.arc(c, c, 94, Math.PI * 0.5 - 0.52, Math.PI * 0.5 + 0.52);
-  ctx.strokeStyle = "rgba(255,255,255,0.95)";
-  ctx.lineWidth = 9;
+  ctx.arc(c, c, 94, Math.PI * 0.5 - 0.50, Math.PI * 0.5 + 0.50);
+  ctx.strokeStyle = "rgba(255,255,255,0.92)";
+  ctx.lineWidth = 8;
   ctx.lineCap = "round";
   ctx.stroke();
 
-  // Sharp chevron tip pointing along +Z
   ctx.beginPath();
-  ctx.moveTo(c, c + 122);
-  ctx.lineTo(c - 15, c + 96);
-  ctx.lineTo(c + 15, c + 96);
+  ctx.moveTo(c, c + 120);
+  ctx.lineTo(c - 14, c + 96);
+  ctx.lineTo(c + 14, c + 96);
   ctx.closePath();
-  ctx.fillStyle = "rgba(255,255,255,0.98)";
+  ctx.fillStyle = "rgba(255,255,255,0.96)";
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -71,28 +71,172 @@ function getFacingArcTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+interface WeaponModelEntry {
+  group: THREE.Group;
+  muzzle: THREE.Object3D;
+}
+
+/** Build all 6 sleek sculpted 3D cyber weapons pointing cleanly along +Z from grip origin */
+function build3DWeaponArsenal(): Map<string, WeaponModelEntry> {
+  const arsenal = new Map<string, WeaponModelEntry>();
+  const darkSteel = new THREE.MeshStandardMaterial({ color: "#2b3242", roughness: 0.36, metalness: 0.68 });
+  const lightAlloy = new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.32, metalness: 0.55 });
+  const gunGrip = new THREE.MeshStandardMaterial({ color: "#151922", roughness: 0.68, metalness: 0.18 });
+
+  const makeGlowMat = (hex: string, intensity = 1.45) =>
+    new THREE.MeshStandardMaterial({
+      color: hex,
+      emissive: new THREE.Color(hex),
+      emissiveIntensity: intensity,
+      roughness: 0.22,
+      metalness: 0.1,
+    });
+
+  const addBox = (
+    parent: THREE.Group,
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    mat: THREE.Material,
+    rx = 0
+  ) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.rotation.x = rx;
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  const addCyl = (
+    parent: THREE.Group,
+    rt: number,
+    rb: number,
+    len: number,
+    x: number,
+    y: number,
+    z: number,
+    mat: THREE.Material
+  ) => {
+    const geo = new THREE.CylinderGeometry(rt, rb, len, 10);
+    geo.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  const finalize = (id: string, g: THREE.Group, muzzleZ: number, muzzleY = 0.025) => {
+    const muzzle = new THREE.Object3D();
+    muzzle.position.set(0, muzzleY, muzzleZ);
+    g.add(muzzle);
+    g.visible = false;
+    arsenal.set(id, { group: g, muzzle });
+  };
+
+  // 1) hornet_smg
+  {
+    const g = new THREE.Group();
+    const glow = makeGlowMat("#fde047", 1.35);
+    addBox(g, 0.095, 0.12, 0.38, 0, 0.02, 0.14, darkSteel);
+    addBox(g, 0.104, 0.036, 0.26, 0, 0.072, 0.16, glow);
+    addBox(g, 0.06, 0.12, 0.07, 0, -0.065, 0.02, gunGrip, 0.25);
+    addBox(g, 0.052, 0.16, 0.06, 0, -0.085, 0.20, lightAlloy, -0.18);
+    addCyl(g, 0.026, 0.026, 0.18, 0, 0.025, 0.39, lightAlloy);
+    addBox(g, 0.056, 0.045, 0.09, 0, 0.11, 0.10, gunGrip);
+    finalize("hornet_smg", g, 0.50, 0.025);
+  }
+
+  // 2) kestrel_rifle
+  {
+    const g = new THREE.Group();
+    const glow = makeGlowMat("#38bdf8", 1.55);
+    addBox(g, 0.09, 0.115, 0.52, 0, 0.02, 0.20, darkSteel);
+    addBox(g, 0.104, 0.028, 0.42, 0, 0.048, 0.26, glow);
+    addBox(g, 0.06, 0.09, 0.18, 0, 0.0, -0.12, gunGrip);
+    addBox(g, 0.056, 0.115, 0.065, 0, -0.065, 0.02, gunGrip, 0.22);
+    addCyl(g, 0.022, 0.022, 0.26, -0.024, 0.03, 0.52, lightAlloy);
+    addCyl(g, 0.022, 0.022, 0.26, 0.024, 0.03, 0.52, lightAlloy);
+    addBox(g, 0.062, 0.06, 0.15, 0, 0.115, 0.14, lightAlloy);
+    addBox(g, 0.044, 0.034, 0.022, 0, 0.115, 0.22, glow);
+    finalize("kestrel_rifle", g, 0.68, 0.03);
+  }
+
+  // 3) breaker_shotgun
+  {
+    const g = new THREE.Group();
+    const glow = makeGlowMat("#fb923c", 1.5);
+    addBox(g, 0.13, 0.135, 0.46, 0, 0.025, 0.18, darkSteel);
+    addBox(g, 0.144, 0.054, 0.28, 0, 0.058, 0.26, glow);
+    addCyl(g, 0.082, 0.082, 0.09, 0, -0.072, 0.20, lightAlloy);
+    addBox(g, 0.06, 0.115, 0.07, 0, -0.065, 0.01, gunGrip, 0.25);
+    addCyl(g, 0.036, 0.036, 0.20, -0.034, 0.036, 0.46, darkSteel);
+    addCyl(g, 0.036, 0.036, 0.20, 0.034, 0.036, 0.46, darkSteel);
+    finalize("breaker_shotgun", g, 0.58, 0.036);
+  }
+
+  // 4) lance_railgun
+  {
+    const g = new THREE.Group();
+    const glow = makeGlowMat("#a855f7", 1.75);
+    addBox(g, 0.105, 0.12, 0.40, 0, 0.02, 0.12, darkSteel);
+    addBox(g, 0.056, 0.115, 0.07, 0, -0.065, 0.01, gunGrip, 0.22);
+    addBox(g, 0.036, 0.046, 0.58, -0.046, 0.038, 0.50, lightAlloy);
+    addBox(g, 0.036, 0.046, 0.58, 0.046, 0.038, 0.50, lightAlloy);
+    addCyl(g, 0.025, 0.025, 0.56, 0, 0.038, 0.48, glow);
+    addBox(g, 0.07, 0.054, 0.15, 0, 0.115, 0.14, darkSteel);
+    finalize("lance_railgun", g, 0.80, 0.038);
+  }
+
+  // 5) cryo_smg
+  {
+    const g = new THREE.Group();
+    const glow = makeGlowMat("#67e8f9", 1.55);
+    addBox(g, 0.105, 0.125, 0.40, 0, 0.02, 0.16, lightAlloy);
+    addCyl(g, 0.04, 0.04, 0.24, -0.072, 0.02, 0.20, glow);
+    addCyl(g, 0.04, 0.04, 0.24, 0.072, 0.02, 0.20, glow);
+    addBox(g, 0.056, 0.115, 0.065, 0, -0.065, 0.01, gunGrip, 0.22);
+    addCyl(g, 0.046, 0.032, 0.15, 0, 0.025, 0.42, darkSteel);
+    finalize("cryo_smg", g, 0.52, 0.025);
+  }
+
+  // 6) nova_launcher
+  {
+    const g = new THREE.Group();
+    const glow = makeGlowMat("#f97316", 1.65);
+    addCyl(g, 0.095, 0.088, 0.50, 0, 0.04, 0.24, darkSteel);
+    addCyl(g, 0.074, 0.074, 0.09, 0, 0.04, 0.51, glow);
+    addCyl(g, 0.048, 0.048, 0.26, -0.092, 0.01, 0.14, glow);
+    addCyl(g, 0.048, 0.048, 0.26, 0.092, 0.01, 0.14, glow);
+    addBox(g, 0.062, 0.115, 0.072, 0, -0.06, 0.01, gunGrip, 0.22);
+    finalize("nova_launcher", g, 0.58, 0.04);
+  }
+
+  return arsenal;
+}
+
 export interface HD2DSpriteOptions {
-  /** World height of the character figurine in meters (e.g. 2.15 for hero, 3.8 for boss). */
   height: number;
-  /** True for Seinorin's 5x2 (cols: S,SE,E,NE,N; rows: idle,run) atlas; false for single-frame enemy/boss. */
+  /** True for Seinorin's 5x5 (5 angles x [1 Idle + 4-frame alternating run]) atlas; false for single-frame enemy/boss. */
   isHeroAtlas: boolean;
-  /** Contact shadow footprint radius in meters. */
   shadowRadius: number;
-  /** Hover height above ground (for floating drones & Matriarch). */
   hoverHeight?: number;
-  /** Whether to show a sleek glowing ground facing-direction ring (player). */
   showFacingRing?: boolean;
-  /** Ring / aura color hex. */
   accentHex?: string;
+  /** True to mount the independent 360° aiming 6-weapon 3D arsenal around Seinorin! */
+  enable3DWeaponOrbiter?: boolean;
+  initialWeaponId?: string;
 }
 
 export interface HD2DSpriteRig {
   root: THREE.Group;
   isHeroAtlas: boolean;
   height: number;
-  /** Current facing angle in world XZ plane (atan2(dx, dz)). */
   facingAngle: number;
-  /** Update 8-direction frame, decoupled run stride, squash/stretch, lean, recoil, hover & shadows. */
   updateMotion(
     dt: number,
     opts: {
@@ -101,25 +245,26 @@ export interface HD2DSpriteRig {
       speedRatio: number;
       moveX: number;
       moveZ: number;
+      dashing?: boolean;
       chilled?: boolean;
       burning?: boolean;
     }
   ): void;
-  /** Non-blocking firing kick / attack lunge impulse (NEVER freezes legs!). */
   triggerAttackKick(strength?: number): void;
-  /** Brief pure-white hit flash + subtle knockback jolt. */
   flashHit(colorHex?: number): void;
-  /** Swap sprite sheet texture live (for Seinorin's Classic / Valkyrie / Phantom skins). */
   setSpriteTexture(tex: THREE.Texture, auraHex?: string): void;
-  /** Compute world muzzle coordinates matching the current 8-dir gun orientation. */
+  setWeapon?(weaponId: string): void;
   getMuzzleWorldPos(out: THREE.Vector3): THREE.Vector3;
-  /** Compute world chest center coordinates. */
   getChestWorldPos(out: THREE.Vector3): THREE.Vector3;
-  /** Spawn a translucent glowing ghost afterimage at the character's current pose & frame. */
   createAfterimage(colorHex: string): THREE.Mesh;
 }
 
-const STAND_TILT_RAD = -0.52; // Tilted ~30° back to face the 45° isometric camera crisply
+// Gentle standing tilt harmonized cleanly with our 38° diorama camera (zero paper-trapezoid squish!)
+const STAND_TILT_RAD = -0.34;
+// Calibrated base tint strictly below Bloom threshold (0.85) so silver hair & face NEVER blow out!
+const STUDIO_NORMAL_TINT = new THREE.Color("#dedfe8");
+const STUDIO_CHILL_TINT = new THREE.Color("#9be7f8");
+const STUDIO_BURN_TINT = new THREE.Color("#fbc99d");
 
 export function createHD2DSpriteRig(
   baseTexture: THREE.Texture,
@@ -127,9 +272,8 @@ export function createHD2DSpriteRig(
 ): HD2DSpriteRig {
   const root = new THREE.Group();
   const h = opts.height;
-  const w = h; // Square frames (512x512 or 768x768)
+  const w = h;
 
-  // Clone texture wrapper so each spawned instance has independent UV offset/repeat/flip!
   const tex = baseTexture.clone();
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -138,41 +282,36 @@ export function createHD2DSpriteRig(
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   if (opts.isHeroAtlas) {
-    tex.repeat.set(0.2, 0.5);
-    tex.offset.set(0, 0.5); // Row 0 (top row in UV space is v=0.5..1.0)
+    // 5 cols (S, SE, E, NE, N) x 5 rows (row 0 = Idle at top v=0.8..1.0; rows 1..4 = 4-frame run!)
+    tex.repeat.set(0.2, 0.2);
+    tex.offset.set(0, 0.8);
   } else {
     tex.repeat.set(1, 1);
     tex.offset.set(0, 0);
   }
   tex.needsUpdate = true;
 
-  // Pivot anchored cleanly at feet (y = 0)
   const spritePivot = new THREE.Group();
   root.add(spritePivot);
 
   const geo = new THREE.PlaneGeometry(w, h);
-  geo.translate(0, h * 0.5, 0); // Bottom edge sits exactly at y = 0
+  geo.translate(0, h * 0.5, 0);
 
-  // Use MeshStandardMaterial with gentle self-illumination so figurine colors stay vibrant
-  // while STILL responding dynamically to muzzle flashes, explosions & room neon lights!
-  const mat = new THREE.MeshStandardMaterial({
+  // Calibrated bloom-safe studio anime material (MeshBasicMaterial keeps 100% faithful
+  // Nano Banana 3 studio lighting & silky hair gradients with ZERO overexposure!),
+  // paired with alpha-aware MeshDepthMaterial for real directional floor shadow casting!
+  const mat = new THREE.MeshBasicMaterial({
     map: tex,
+    color: STUDIO_NORMAL_TINT.clone(),
     transparent: false,
     alphaTest: 0.36,
     side: THREE.DoubleSide,
-    roughness: 0.78,
-    metalness: 0.02,
-    color: new THREE.Color("#f0f2f8"),
-    emissive: new THREE.Color("#ffffff"),
-    emissiveMap: tex,
-    emissiveIntensity: 0.16,
   });
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = STAND_TILT_RAD;
   mesh.castShadow = true;
   mesh.receiveShadow = false;
-  // Alpha-aware shadow caster so directional light projects the real figurine silhouette onto the floor!
   mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
     depthPacking: THREE.RGBADepthPacking,
     map: tex,
@@ -180,20 +319,20 @@ export function createHD2DSpriteRig(
   });
   spritePivot.add(mesh);
 
-  // Grounded radial contact shadow disc (instant visual grounding — eliminates floating/skating feel!)
-  const shadowGeo = new THREE.PlaneGeometry(opts.shadowRadius * 2.3, opts.shadowRadius * 1.75);
+  // Grounded radial contact shadow disc
+  const shadowGeo = new THREE.PlaneGeometry(opts.shadowRadius * 2.35, opts.shadowRadius * 1.80);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({
     map: getContactShadowTexture(),
     transparent: true,
     depthWrite: false,
-    opacity: 0.92,
+    opacity: 0.90,
   });
   const contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
-  contactShadow.position.y = 0.025;
+  contactShadow.position.y = 0.024;
   root.add(contactShadow);
 
-  // Optional player glowing ground facing arc (makes 360° aiming direction crystal clear!)
+  // Sleek glowing ground facing arc
   let facingRing: THREE.Mesh | null = null;
   let facingRingMat: THREE.MeshBasicMaterial | null = null;
   if (opts.showFacingRing) {
@@ -203,19 +342,60 @@ export function createHD2DSpriteRig(
       map: getFacingArcTexture(),
       color: new THREE.Color(opts.accentHex ?? "#a855f7"),
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.80,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     facingRing = new THREE.Mesh(ringGeo, facingRingMat);
-    facingRing.position.y = 0.04;
+    facingRing.position.y = 0.038;
     root.add(facingRing);
   }
 
-  // Runtime motion state
+  // Independent 360° smoothly-aiming 3D Weapon Orbiter (all 6 swappable weapons!)
+  let weaponOrbitPivot: THREE.Group | null = null;
+  let weaponRecoilGroup: THREE.Group | null = null;
+  let weaponMountHaloMat: THREE.MeshBasicMaterial | null = null;
+  let arsenal: Map<string, WeaponModelEntry> | null = null;
+  let activeWeaponId = opts.initialWeaponId ?? "hornet_smg";
+
+  if (opts.enable3DWeaponOrbiter) {
+    weaponOrbitPivot = new THREE.Group();
+    weaponOrbitPivot.position.set(0, h * 0.44, 0); // Clean waist/hand hover level (never covers boots!)
+    root.add(weaponOrbitPivot);
+
+    weaponRecoilGroup = new THREE.Group();
+    weaponRecoilGroup.position.set(-0.36, 0.0, 0.42);
+    weaponOrbitPivot.add(weaponRecoilGroup);
+
+    // Subtle tactical stabilizer glow ring beneath grip (Arknights / Blue Archive floating weapon tech!)
+    const haloGeo = new THREE.RingGeometry(0.11, 0.16, 20);
+    haloGeo.rotateX(-Math.PI / 2);
+    weaponMountHaloMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(opts.accentHex ?? "#a855f7"),
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const halo = new THREE.Mesh(haloGeo, weaponMountHaloMat);
+    halo.position.set(0, -0.09, 0.12);
+    weaponRecoilGroup.add(halo);
+
+    arsenal = build3DWeaponArsenal();
+    for (const entry of arsenal.values()) {
+      weaponRecoilGroup.add(entry.group);
+    }
+    const initEntry = arsenal.get(activeWeaponId) ?? arsenal.get("hornet_smg");
+    if (initEntry) initEntry.group.visible = true;
+  }
+
+  // Runtime animation state
   let facingAngle = 0;
   let clock = Math.random() * 6.28;
-  let stridePhase = 0;
+  let strideAccum = 0;
+  let prevPos = new THREE.Vector3();
+  let hasPrevPos = false;
   let recoilTimer = 0;
   let recoilStrength = 0;
   let flashTimer = 0;
@@ -223,9 +403,7 @@ export function createHD2DSpriteRig(
   let currentCol = 0;
   let currentRow = 0;
   let currentFlipX = false;
-  let smoothLean = 0;
   let activeTex = tex;
-
   const hoverBase = opts.hoverHeight ?? 0;
 
   const applyFrameUV = (col: number, row: number, flipX: boolean) => {
@@ -234,8 +412,9 @@ export function createHD2DSpriteRig(
     currentFlipX = flipX;
     if (opts.isHeroAtlas) {
       const uW = 0.2;
-      const vH = 0.5;
-      const vOff = row === 0 ? 0.5 : 0.0; // Row 0 = idle (top), Row 1 = run (bottom)
+      const vH = 0.2;
+      // Row 0 = Idle (top row -> v = 0.8); Rows 1..4 = Run frames 1..4 (v = 0.6, 0.4, 0.2, 0.0)
+      const vOff = 0.8 - row * 0.2;
       if (flipX) {
         activeTex.repeat.set(-uW, vH);
         activeTex.offset.set((col + 1) * uW, vOff);
@@ -254,6 +433,29 @@ export function createHD2DSpriteRig(
     }
   };
 
+  // Hysteresis direction picker (prevents diagonal-edge flickering!)
+  const pickHeroColumn = (a: number): { col: number; flipX: boolean } => {
+    const absA = Math.abs(a);
+    const hyst = 0.08;
+    const isLeft = a < -0.05 ? true : a > 0.05 ? false : currentFlipX;
+    // Standard 5-sector centers: 0 (S), PI/4 (SE), PI/2 (E), 3PI/4 (NE), PI (N)
+    const edges = [Math.PI * 0.125, Math.PI * 0.375, Math.PI * 0.625, Math.PI * 0.875];
+    let col = currentCol;
+    if (absA < edges[0] - (currentCol === 0 ? -hyst : hyst)) {
+      col = 0;
+    } else if (absA < edges[1] - (currentCol === 1 ? -hyst : hyst)) {
+      col = 1;
+    } else if (absA < edges[2] - (currentCol === 2 ? -hyst : hyst)) {
+      col = 2;
+    } else if (absA < edges[3] - (currentCol === 3 ? -hyst : hyst)) {
+      col = 3;
+    } else {
+      col = 4;
+    }
+    const flipX = col === 0 || col === 4 ? false : isLeft;
+    return { col, flipX };
+  };
+
   const rig: HD2DSpriteRig = {
     root,
     isHeroAtlas: opts.isHeroAtlas,
@@ -261,11 +463,11 @@ export function createHD2DSpriteRig(
     facingAngle,
 
     updateMotion(dt, m) {
-      clock += dt;
+      const cdt = Math.min(0.05, Math.max(0.001, dt));
+      clock += cdt;
       facingAngle = m.facingAngle;
       rig.facingAngle = facingAngle;
 
-      // Normalize angle into [-PI, PI]
       let a = facingAngle;
       while (a > Math.PI) a -= Math.PI * 2;
       while (a < -Math.PI) a += Math.PI * 2;
@@ -274,133 +476,125 @@ export function createHD2DSpriteRig(
         facingRing.rotation.y = facingAngle;
       }
 
-      // 1) Update directional frame
-      if (opts.isHeroAtlas) {
-        const absA = Math.abs(a);
-        const isLeft = a < -0.05;
-        let col = 0;
-        let flipX = false;
-        if (absA < Math.PI * 0.125) {
-          col = 0; // S (facing camera)
-          flipX = false;
-        } else if (absA < Math.PI * 0.375) {
-          col = 1; // SE / SW
-          flipX = isLeft;
-        } else if (absA < Math.PI * 0.625) {
-          col = 2; // E / W
-          flipX = isLeft;
-        } else if (absA < Math.PI * 0.875) {
-          col = 3; // NE / NW
-          flipX = isLeft;
-        } else {
-          col = 4; // N (back to camera)
-          flipX = false;
-        }
+      // Measure actual world travel distance for distance-locked zero-skating 4-frame cadence!
+      let distMoved = 0;
+      if (hasPrevPos) {
+        distMoved = Math.hypot(root.position.x - prevPos.x, root.position.z - prevPos.z);
+      }
+      prevPos.copy(root.position);
+      hasPrevPos = true;
 
-        // Crisp 2-frame run stride strictly driven by movement (NEVER blocked by shooting!)
+      // 1) Update directional frame + smooth 4-frame alternating run cycle
+      if (opts.isHeroAtlas) {
+        // When moving cleanly without actively back-aiming, face look angle (already smartly blended in engine.ts!)
+        const { col, flipX } = pickHeroColumn(a);
         let row = 0;
         if (m.moving) {
-          stridePhase += dt * (9.5 + m.speedRatio * 3.5);
-          row = Math.sin(stridePhase) >= 0 ? 1 : 0;
+          // Distance-locked smooth 4-frame loop (1 -> 2 -> 3 -> 4 -> 1)
+          const stepAdv = Math.max(distMoved * 1.48, cdt * 7.8 * Math.max(0.7, m.speedRatio));
+          strideAccum = (strideAccum + stepAdv) % 4.0;
+          row = 1 + Math.floor(strideAccum); // 1, 2, 3, or 4
         } else {
-          // Return immediately to planted stance on stop (zero skating!)
-          stridePhase = 0;
-          row = 0;
+          strideAccum = 0;
+          row = 0; // Crisp standing idle stance!
         }
         applyFrameUV(col, row, flipX);
       } else {
-        // Enemy / Boss: default art faces 3/4 right (+X), smoothly flip when facing left (-X)
         const sx = Math.sin(a);
         const flipX = sx < -0.12 ? true : sx > 0.12 ? false : currentFlipX;
         applyFrameUV(0, 0, flipX);
         if (m.moving) {
-          stridePhase += dt * (7.8 + m.speedRatio * 2.5);
+          strideAccum += cdt * (7.2 + m.speedRatio * 2.2);
         }
       }
 
-      // 2) Tactile squash/stretch, ground hop, lean & decoupled recoil kick
+      // 2) Refined, grounded organic micro-motion (NO rubbery squash distortion or flat-card tilting!)
       let bobY = hoverBase;
       let scaleX = 1.0;
       let scaleY = 1.0;
 
       if (hoverBase > 0.05) {
-        // Floating drone / Matriarch smooth hover wave
-        bobY = hoverBase + Math.sin(clock * 3.4) * 0.16;
-        scaleY = 1.0 + Math.sin(clock * 3.4 + 0.8) * 0.02;
+        bobY = hoverBase + Math.sin(clock * 3.4) * 0.15;
+      } else if (opts.isHeroAtlas) {
+        if (m.moving) {
+          // Real 4-frame art already has foot bounce; add only a delicate 0.035m tactile lift!
+          bobY = Math.abs(Math.sin(strideAccum * Math.PI * 0.5)) * 0.035;
+        } else {
+          // Whisper-subtle living breath (1.2%)
+          const breath = Math.sin(clock * 2.6);
+          scaleY = 1.0 + breath * 0.012;
+          scaleX = 1.0 - breath * 0.008;
+        }
       } else if (m.moving) {
-        const stepWave = Math.abs(Math.sin(stridePhase));
-        bobY = stepWave * (opts.isHeroAtlas ? 0.13 : 0.11);
-        scaleY = 0.96 + stepWave * 0.07;
-        scaleX = 1.04 - stepWave * 0.05;
+        // Enemies (single-frame designer-toy sprites): subtle crisp toy-hop gait
+        const hop = Math.abs(Math.sin(strideAccum));
+        bobY = hop * 0.095;
+        scaleY = 0.97 + hop * 0.05;
+        scaleX = 1.03 - hop * 0.04;
       } else {
-        // Subtle living idle breath
-        const breath = Math.sin(clock * 2.8);
-        scaleY = 1.0 + breath * 0.018;
-        scaleX = 1.0 - breath * 0.012;
+        const breath = Math.sin(clock * 2.5);
+        scaleY = 1.0 + breath * 0.015;
+        scaleX = 1.0 - breath * 0.010;
       }
 
-      // Movement lean into horizontal velocity for punchy arcade weight
-      const targetLean = m.moving ? -m.moveX * (opts.isHeroAtlas ? 0.085 : 0.06) : 0;
-      smoothLean += (targetLean - smoothLean) * Math.min(1, dt * 16);
-
-      // Recoil / attack impulse
-      let kickZ = 0;
+      // 3) Independent 360° 3D Weapon Orbiter + Decoupled Recoil Kickback!
+      let recoil = 0;
       if (recoilTimer > 0) {
-        recoilTimer = Math.max(0, recoilTimer - dt);
-        const k = recoilTimer / 0.11;
-        scaleY *= 1.0 - k * 0.06 * recoilStrength;
-        scaleX *= 1.0 + k * 0.06 * recoilStrength;
-        kickZ = -k * 0.09 * recoilStrength;
+        recoilTimer = Math.max(0, recoilTimer - cdt);
+        const u = recoilTimer / 0.11;
+        recoil = u * u * recoilStrength;
       }
 
+      if (weaponOrbitPivot && weaponRecoilGroup) {
+        weaponOrbitPivot.rotation.y = facingAngle;
+        const floatY = Math.sin(clock * 3.8) * 0.035 + bobY * 0.6;
+        // Shift slightly left/right depending on aim side so gun stays crisply visible beside Seinorin!
+        const sideSign = Math.sin(a) < -0.15 ? 1.0 : -1.0;
+        weaponRecoilGroup.position.set(
+          sideSign * 0.36,
+          floatY,
+          0.44 - recoil * 0.14
+        );
+        weaponRecoilGroup.rotation.set(-recoil * 0.18, 0, 0);
+      }
+
+      // Enemies get tiny body recoil kick; hero recoil lives cleanly on her 3D weapon!
+      const spriteKickZ = !opts.enable3DWeaponOrbiter ? -recoil * 0.08 : 0;
       spritePivot.position.set(
-        flashTimer > 0 ? (Math.random() - 0.5) * 0.08 : 0,
+        flashTimer > 0 ? (Math.random() - 0.5) * 0.07 : 0,
         bobY,
-        kickZ
+        spriteKickZ
       );
       spritePivot.scale.set(scaleX, scaleY, 1.0);
-      spritePivot.rotation.z = smoothLean;
+      spritePivot.rotation.z = 0;
 
-      // Contact shadow tightens slightly when hopping off the floor
-      const shadowShrink = Math.max(0.74, 1.0 - bobY * 0.35);
+      const shadowShrink = Math.max(0.76, 1.0 - bobY * 0.35);
       contactShadow.scale.set(shadowShrink, 1, shadowShrink);
-      shadowMat.opacity = Math.max(0.45, 0.92 - bobY * 0.4);
+      shadowMat.opacity = Math.max(0.48, 0.90 - bobY * 0.4);
 
-      // 3) Hit flash & status tint (chilled cryo / burning blaze)
+      // 4) Calibrated bloom-safe color modulation (hit flash, muzzle warm glint, status tint)
       if (flashTimer > 0) {
-        flashTimer = Math.max(0, flashTimer - dt);
+        flashTimer = Math.max(0, flashTimer - cdt);
         if (flashTimer > 0) {
-          mat.emissive.copy(flashColor);
-          mat.emissiveMap = null;
-          mat.emissiveIntensity = 1.35;
-          mat.color.set("#ffffff");
+          mat.color.copy(flashColor);
         } else {
-          mat.emissiveMap = activeTex;
-          mat.emissive.set("#ffffff");
-          mat.emissiveIntensity = 0.16;
-          mat.color.set("#f0f2f8");
+          mat.color.copy(STUDIO_NORMAL_TINT);
         }
+      } else if (m.chilled) {
+        mat.color.copy(STUDIO_CHILL_TINT);
+      } else if (m.burning) {
+        mat.color.copy(STUDIO_BURN_TINT);
+      } else if (recoil > 0.25) {
+        // Subtle warm muzzle bounce on firing without blowing out hair!
+        mat.color.copy(STUDIO_NORMAL_TINT).lerp(new THREE.Color("#f5eedc"), recoil * 0.35);
       } else {
-        mat.emissiveMap = activeTex;
-        if (m.chilled) {
-          mat.color.set("#a5f3fc");
-          mat.emissive.set("#67e8f9");
-          mat.emissiveIntensity = 0.35;
-        } else if (m.burning) {
-          mat.color.set("#fed7aa");
-          mat.emissive.set("#fb923c");
-          mat.emissiveIntensity = 0.35;
-        } else {
-          mat.color.set("#f0f2f8");
-          mat.emissive.set("#ffffff");
-          mat.emissiveIntensity = 0.16;
-        }
+        mat.color.copy(STUDIO_NORMAL_TINT);
       }
     },
 
     triggerAttackKick(strength = 1.0) {
       recoilTimer = 0.11;
-      recoilStrength = Math.min(1.6, Math.max(0.5, strength));
+      recoilStrength = Math.min(1.5, Math.max(0.5, strength));
     },
 
     flashHit(colorHex = 0xffffff) {
@@ -420,23 +614,37 @@ export function createHD2DSpriteRig(
       activeTex.dispose();
       activeTex = cloned;
       mat.map = activeTex;
-      if (flashTimer <= 0) {
-        mat.emissiveMap = activeTex;
-      }
       if (mesh.customDepthMaterial instanceof THREE.MeshDepthMaterial) {
         mesh.customDepthMaterial.map = activeTex;
         mesh.customDepthMaterial.needsUpdate = true;
       }
       mat.needsUpdate = true;
       applyFrameUV(currentCol, currentRow, currentFlipX);
-      if (auraHex && facingRingMat) {
-        facingRingMat.color.set(auraHex);
+      if (auraHex) {
+        if (facingRingMat) facingRingMat.color.set(auraHex);
+        if (weaponMountHaloMat) weaponMountHaloMat.color.set(auraHex);
+      }
+    },
+
+    setWeapon(weaponId: string) {
+      if (!arsenal) return;
+      activeWeaponId = arsenal.has(weaponId) ? weaponId : "hornet_smg";
+      for (const [k, v] of arsenal) {
+        v.group.visible = k === activeWeaponId;
       }
     },
 
     getMuzzleWorldPos(out: THREE.Vector3): THREE.Vector3 {
-      const reach = opts.isHeroAtlas ? 0.72 : h * 0.36;
-      const muzzleY = opts.isHeroAtlas ? 0.82 : hoverBase + h * 0.46;
+      if (arsenal) {
+        const entry = arsenal.get(activeWeaponId);
+        if (entry) {
+          root.updateMatrixWorld(true);
+          entry.muzzle.getWorldPosition(out);
+          return out;
+        }
+      }
+      const reach = opts.isHeroAtlas ? 0.78 : h * 0.36;
+      const muzzleY = opts.isHeroAtlas ? 0.84 : hoverBase + h * 0.46;
       out.set(
         root.position.x + Math.sin(facingAngle) * reach,
         muzzleY,
@@ -457,7 +665,7 @@ export function createHD2DSpriteRig(
         map: ghostTex,
         color: new THREE.Color(colorHex),
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.58,
         alphaTest: 0.15,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -466,7 +674,6 @@ export function createHD2DSpriteRig(
       const ghost = new THREE.Mesh(geo, ghostMat);
       ghost.position.set(root.position.x, spritePivot.position.y, root.position.z);
       ghost.rotation.x = STAND_TILT_RAD;
-      ghost.rotation.z = spritePivot.rotation.z;
       ghost.scale.copy(spritePivot.scale);
       return ghost;
     },

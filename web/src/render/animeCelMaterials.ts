@@ -262,4 +262,83 @@ export function applyToyPropMaterial(root: THREE.Object3D): void {
   });
 }
 
+/** Shared uniform updated each frame so walls near/in front of the player fade cleanly translucent! */
+export const wallCutawayUniforms = {
+  uPlayerPos: { value: new THREE.Vector3(0, 0, 0) },
+};
+
+/**
+ * Injects a crisp AAA 4x4 Bayer ordered-dither wall cutaway shader into any MeshStandardMaterial
+ * (works seamlessly with InstancedMesh walls + real shadows + zero alpha-sorting artifacts!).
+ * Leaves a sleek 0.34m base curb solid so room collision boundaries stay crystal clear.
+ */
+export function applyWallCutawayShader(mat: THREE.MeshStandardMaterial): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uPlayerPos = wallCutawayUniforms.uPlayerPos;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vCutawayWorldPos;`
+      )
+      .replace(
+        "#include <worldpos_vertex>",
+        `#include <worldpos_vertex>
+        vec4 cwPos = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          cwPos = instanceMatrix * cwPos;
+        #endif
+        cwPos = modelMatrix * cwPos;
+        vCutawayWorldPos = cwPos.xyz;`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform vec3 uPlayerPos;
+        varying vec3 vCutawayWorldPos;
+        float bayer4x4(vec2 p) {
+          vec2 c = floor(mod(p, 4.0));
+          int x = int(c.x);
+          int y = int(c.y);
+          int idx = y * 4 + x;
+          if (idx == 0) return 0.0 / 16.0;
+          if (idx == 1) return 8.0 / 16.0;
+          if (idx == 2) return 2.0 / 16.0;
+          if (idx == 3) return 10.0 / 16.0;
+          if (idx == 4) return 12.0 / 16.0;
+          if (idx == 5) return 4.0 / 16.0;
+          if (idx == 6) return 14.0 / 16.0;
+          if (idx == 7) return 6.0 / 16.0;
+          if (idx == 8) return 3.0 / 16.0;
+          if (idx == 9) return 11.0 / 16.0;
+          if (idx == 10) return 1.0 / 16.0;
+          if (idx == 11) return 9.0 / 16.0;
+          if (idx == 12) return 15.0 / 16.0;
+          if (idx == 13) return 7.0 / 16.0;
+          if (idx == 14) return 13.0 / 16.0;
+          return 5.0 / 16.0;
+        }`
+      )
+      .replace(
+        "#include <dithering_fragment>",
+        `#include <dithering_fragment>
+        float cwDz = vCutawayWorldPos.z - uPlayerPos.z;
+        float cwDx = abs(vCutawayWorldPos.x - uPlayerPos.x);
+        if (cwDz > -0.75 && vCutawayWorldPos.y > 0.34) {
+          float ell = length(vec2(cwDx * 0.62, max(0.0, cwDz + 0.65) * 0.40));
+          float zoneFade = smoothstep(3.15, 1.15, ell);
+          float hFade = smoothstep(0.34, 0.85, vCutawayWorldPos.y);
+          float cutAlpha = zoneFade * hFade * 0.78;
+          if (cutAlpha > bayer4x4(gl_FragCoord.xy)) {
+            discard;
+          }
+        }`
+      );
+  };
+  mat.customProgramCacheKey = () => "nullsector_wall_cutaway_v1";
+  mat.needsUpdate = true;
+}
+
 export const applyAnimeCelOutline = applyToyPropMaterial;

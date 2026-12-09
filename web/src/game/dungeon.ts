@@ -6,7 +6,7 @@
  */
 
 import * as THREE from "three";
-import { createLitBlendedPbrMaterial } from "../render/animeCelMaterials";
+import { applyWallCutawayShader, createLitBlendedPbrMaterial } from "../render/animeCelMaterials";
 import type { GameAssetLibrary } from "../render/assetLoader";
 import { PROPS, type PropDef, type ZoneDef } from "./data";
 
@@ -158,12 +158,26 @@ export function buildDungeonFloor(
     tintHex: "#dde8f5",
     bumpScale: 0.025,
   });
+  applyWallCutawayShader(wallMat);
 
-  // Sleek dark brushed-metal wall top cap
+  // Sleek dark brushed-metal wall top cap (also fades transparently when player is behind wall edge!)
   const wallCapMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(zone.fogHex).lerp(new THREE.Color("#1d2638"), 0.58),
     roughness: 0.42,
     metalness: 0.62,
+  });
+  applyWallCutawayShader(wallCapMat);
+
+  // Translucent cyber-glass material for south foreground wall edges (never obscures character or bullets!)
+  const southGlassMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(zone.ambientHex).lerp(accentColor, 0.32),
+    emissive: accentColor,
+    emissiveIntensity: 0.16,
+    roughness: 0.18,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
   });
 
   // Glowing neon accent trim along inner wall rims (feeds subtle UnrealBloom!)
@@ -294,16 +308,19 @@ export function buildDungeonFloor(
     group.add(rightBar);
   }
 
-  const WALL_H = 2.65; // Slightly lowered for better 45° diorama sightlines!
+  const WALL_H = 2.65;
+  const SOUTH_WALL_H = 0.56; // Sleek low translucent cyber-glass curb on foreground south edges (never crosses waist!)
   const walls: WallBox[] = [];
   const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
   const capGeo = new THREE.BoxGeometry(CELL + 0.04, 0.14, CELL + 0.04);
-  const trimXGeo = new THREE.BoxGeometry(CELL, 0.09, 0.09);
-  const trimZGeo = new THREE.BoxGeometry(0.09, 0.09, CELL);
+  const southWallGeo = new THREE.BoxGeometry(CELL, SOUTH_WALL_H, CELL * 0.38);
+  const trimXGeo = new THREE.BoxGeometry(CELL, 0.075, 0.075);
+  const trimZGeo = new THREE.BoxGeometry(0.075, 0.075, CELL);
 
   const wallCoords: [number, number][] = [];
-  const trimXCoords: [number, number][] = [];
-  const trimZCoords: [number, number][] = [];
+  const southWallCoords: [number, number][] = [];
+  const trimXCoords: [number, number, number][] = []; // [x, y, z]
+  const trimZCoords: [number, number, number][] = [];
 
   for (let gz = minGZ; gz <= maxGZ; gz++) {
     for (let gx = minGX; gx <= maxGX; gx++) {
@@ -319,11 +336,24 @@ export function buildDungeonFloor(
       const wx = (gx + 0.5) * CELL;
       const wz = (gz + 0.5) * CELL;
 
-      wallCoords.push([wx, wz]);
-      if (isWalkableCell(gx, gz + 1)) trimXCoords.push([wx, wz + CELL * 0.5 + 0.02]);
-      if (isWalkableCell(gx, gz - 1)) trimXCoords.push([wx, wz - CELL * 0.5 - 0.02]);
-      if (isWalkableCell(gx + 1, gz)) trimZCoords.push([wx + CELL * 0.5 + 0.02, wz]);
-      if (isWalkableCell(gx - 1, gz)) trimZCoords.push([wx - CELL * 0.5 - 0.02, wz]);
+      // Pure foreground south wall (walkable north, void south, not a side flank wall):
+      // render as sleek low translucent cyber-glass curb so bottom wall edges NEVER block characters or bullets!
+      const walkNorth = isWalkableCell(gx, gz - 1);
+      const walkSouth = isWalkableCell(gx, gz + 1);
+      const walkEast = isWalkableCell(gx + 1, gz);
+      const walkWest = isWalkableCell(gx - 1, gz);
+      const isPureSouthForeground = walkNorth && !walkSouth && !walkEast && !walkWest;
+
+      if (isPureSouthForeground) {
+        southWallCoords.push([wx, wz - CELL * 0.31]);
+        trimXCoords.push([wx, SOUTH_WALL_H + 0.015, wz - CELL * 0.5 - 0.02]);
+      } else {
+        wallCoords.push([wx, wz]);
+        if (walkSouth) trimXCoords.push([wx, WALL_H - 0.02, wz + CELL * 0.5 + 0.02]);
+        if (walkNorth) trimXCoords.push([wx, WALL_H - 0.02, wz - CELL * 0.5 - 0.02]);
+        if (walkEast) trimZCoords.push([wx + CELL * 0.5 + 0.02, WALL_H - 0.02, wz]);
+        if (walkWest) trimZCoords.push([wx - CELL * 0.5 - 0.02, WALL_H - 0.02, wz]);
+      }
 
       walls.push({
         minX: wx - CELL * 0.5,
@@ -334,7 +364,7 @@ export function buildDungeonFloor(
     }
   }
 
-  // Batch all walls, caps & neon strips into 4 single-draw-call InstancedMeshes!
+  // Batch all tall walls, caps, translucent south glass walls & neon trims into InstancedMeshes!
   const dummy = new THREE.Object3D();
   if (wallCoords.length > 0) {
     const wallInst = new THREE.InstancedMesh(wallGeo, wallMat, wallCoords.length);
@@ -353,10 +383,22 @@ export function buildDungeonFloor(
     capInst.instanceMatrix.needsUpdate = true;
     group.add(wallInst, capInst);
   }
+  if (southWallCoords.length > 0) {
+    const southInst = new THREE.InstancedMesh(southWallGeo, southGlassMat, southWallCoords.length);
+    southInst.renderOrder = 2;
+    for (let i = 0; i < southWallCoords.length; i++) {
+      const [wx, wz] = southWallCoords[i];
+      dummy.position.set(wx, SOUTH_WALL_H * 0.5, wz);
+      dummy.updateMatrix();
+      southInst.setMatrixAt(i, dummy.matrix);
+    }
+    southInst.instanceMatrix.needsUpdate = true;
+    group.add(southInst);
+  }
   if (trimXCoords.length > 0) {
     const trimXInst = new THREE.InstancedMesh(trimXGeo, neonTrimMat, trimXCoords.length);
     for (let i = 0; i < trimXCoords.length; i++) {
-      dummy.position.set(trimXCoords[i][0], WALL_H - 0.02, trimXCoords[i][1]);
+      dummy.position.set(trimXCoords[i][0], trimXCoords[i][1], trimXCoords[i][2]);
       dummy.updateMatrix();
       trimXInst.setMatrixAt(i, dummy.matrix);
     }
@@ -366,7 +408,7 @@ export function buildDungeonFloor(
   if (trimZCoords.length > 0) {
     const trimZInst = new THREE.InstancedMesh(trimZGeo, neonTrimMat, trimZCoords.length);
     for (let i = 0; i < trimZCoords.length; i++) {
-      dummy.position.set(trimZCoords[i][0], WALL_H - 0.02, trimZCoords[i][1]);
+      dummy.position.set(trimZCoords[i][0], trimZCoords[i][1], trimZCoords[i][2]);
       dummy.updateMatrix();
       trimZInst.setMatrixAt(i, dummy.matrix);
     }
@@ -374,12 +416,13 @@ export function buildDungeonFloor(
     group.add(trimZInst);
   }
 
-  // 4) Architectural glowing neon corner light-pylons batched into 2 InstancedMeshes
+  // 4) Architectural glowing neon corner light-pylons on NORTH corners only (keeps south foreground wide open!)
   const pylonBodyMat = new THREE.MeshStandardMaterial({
     color: "#1e293b",
     roughness: 0.35,
     metalness: 0.72,
   });
+  applyWallCutawayShader(pylonBodyMat);
   const pylonGeo = new THREE.CylinderGeometry(0.18, 0.24, 2.5, 8);
   const pylonStripGeo = new THREE.CylinderGeometry(0.20, 0.20, 1.5, 8);
   const pylonCoords: [number, number][] = [];
@@ -387,9 +430,7 @@ export function buildDungeonFloor(
     const cx = r.w * 0.5 - 0.65;
     const cz = r.d * 0.5 - 0.65;
     for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        pylonCoords.push([r.x + sx * cx, r.z + sz * cz]);
-      }
+      pylonCoords.push([r.x + sx * cx, r.z - cz]);
     }
   }
   if (pylonCoords.length > 0) {

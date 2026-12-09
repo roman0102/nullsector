@@ -2139,7 +2139,7 @@ export const KIRINO_DB: KirinoDatabase = {
     },
     {
       "id": "sprite_hero_rin_classic",
-      "displayName": "Seinorin 8-Dir HD-2D Sprite Sheet (Classic)",
+      "displayName": "Seinorin 25-Frame HD-2D Sprite Sheet (Classic)",
       "assetKind": "2d",
       "category": "sprite",
       "path": "art/sprites/sprite_hero_rin_classic.png",
@@ -2149,6 +2149,7 @@ export const KIRINO_DB: KirinoDatabase = {
         "sprite",
         "hd2d",
         "8dir",
+        "4frame-run",
         "rgba",
         "nano-banana-3"
       ],
@@ -2156,7 +2157,7 @@ export const KIRINO_DB: KirinoDatabase = {
     },
     {
       "id": "sprite_hero_rin_valkyrie",
-      "displayName": "Seinorin 8-Dir HD-2D Sprite Sheet (Valkyrie Frost)",
+      "displayName": "Seinorin 25-Frame HD-2D Sprite Sheet (Valkyrie Frost)",
       "assetKind": "2d",
       "category": "sprite",
       "path": "art/sprites/sprite_hero_rin_valkyrie.png",
@@ -2166,6 +2167,7 @@ export const KIRINO_DB: KirinoDatabase = {
         "sprite",
         "hd2d",
         "8dir",
+        "4frame-run",
         "rgba",
         "nano-banana-3"
       ],
@@ -2173,7 +2175,7 @@ export const KIRINO_DB: KirinoDatabase = {
     },
     {
       "id": "sprite_hero_rin_phantom",
-      "displayName": "Seinorin 8-Dir HD-2D Sprite Sheet (Phantom Zero)",
+      "displayName": "Seinorin 25-Frame HD-2D Sprite Sheet (Phantom Zero)",
       "assetKind": "2d",
       "category": "sprite",
       "path": "art/sprites/sprite_hero_rin_phantom.png",
@@ -2183,6 +2185,7 @@ export const KIRINO_DB: KirinoDatabase = {
         "sprite",
         "hd2d",
         "8dir",
+        "4frame-run",
         "rgba",
         "nano-banana-3"
       ],
