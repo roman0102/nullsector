@@ -25,13 +25,13 @@ OUT_DIRS = [
     ROOT / "web/public/assets/art/sprites",
 ]
 
-SRC_IDLE = ART_DIR / "rin_v2_idle_5dir_1796803154386.jpg"
+SRC_IDLE = ART_DIR / "rin_sd_idle_5dir_1796804214118.jpg"
 SRC_RUN = [
-    ART_DIR / "rin_v2_run_s_1796803233293.jpg",
-    ART_DIR / "rin_v2_run_se_1796803212332.jpg",
-    ART_DIR / "rin_v2_run_e_1796803192793.jpg",
-    ART_DIR / "rin_v2_run_ne_v2_1796803285347.jpg",
-    ART_DIR / "rin_v2_run_n_1796803196609.jpg",
+    ART_DIR / "rin_sd_run_s_1796804264595.jpg",
+    ART_DIR / "rin_sd_run_se_1796804254488.jpg",
+    ART_DIR / "rin_sd_run_e_1796804255948.jpg",
+    ART_DIR / "rin_sd_run_ne_1796804335951.jpg",
+    ART_DIR / "rin_sd_run_n_1796804259066.jpg",
 ]
 
 CELL = 512
@@ -79,54 +79,23 @@ def hsv_to_rgb_np(hsv: np.ndarray) -> np.ndarray:
 
 
 def chroma_key_rgba(img_rgb: Image.Image) -> np.ndarray:
-    """Clean flood-fill + enclosed chroma-green removal + edge despill -> RGBA uint8."""
+    """Fast 100% vectorized chroma-green keying + fringe feathering + 2-ring cinematic green despill."""
     arr = np.array(img_rgb.convert("RGB"), dtype=np.float32) / 255.0
     h, w, _ = arr.shape
     r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
     rb_max = np.maximum(r, b)
     green_excess = g - rb_max
 
-    # Strong chroma-key mask (captures pure #00FF00 plus JPEG anti-aliased bright green edges)
-    is_green = (g > 0.34) & (green_excess > 0.14) & (g > r * 1.18) & (g > b * 1.18)
+    # Seinorin's palette is pure pearl-white / lavender / peach / gothic-black (0 green), so
+    # direct vectorized chroma-key removes both outer background & all enclosed holes in <0.1s!
+    bg = (g > 0.34) & (green_excess > 0.14) & (g > r * 1.18) & (g > b * 1.18)
 
-    # Flood-fill from image border for guaranteed background removal
-    bg = np.zeros((h, w), dtype=bool)
-    q: deque[tuple[int, int]] = deque()
-    for x in range(w):
-        if is_green[0, x]:
-            bg[0, x] = True
-            q.append((0, x))
-        if is_green[h - 1, x]:
-            bg[h - 1, x] = True
-            q.append((h - 1, x))
-    for y in range(h):
-        if is_green[y, 0] and not bg[y, 0]:
-            bg[y, 0] = True
-            q.append((y, 0))
-        if is_green[y, w - 1] and not bg[y, w - 1]:
-            bg[y, w - 1] = True
-            q.append((y, w - 1))
-
-    while q:
-        cy, cx = q.popleft()
-        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
-            if 0 <= ny < h and 0 <= nx < w and not bg[ny, nx] and is_green[ny, nx]:
-                bg[ny, nx] = True
-                q.append((ny, nx))
-
-    # Also remove enclosed bright chroma holes (between arm & skirt, between legs, inside hairclip!)
-    enclosed_green = (g > 0.50) & (green_excess > 0.28) & (r < 0.45) & (b < 0.45)
-    bg |= enclosed_green
-
-    # Soft edge alpha ramp along border fringe
     alpha = np.where(bg, 0.0, 1.0).astype(np.float32)
-    # Soften fringe pixels adjacent to bg that carry green spill
     pad = np.pad(bg, 1, mode="constant", constant_values=True)
     near_bg = pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
     fringe = (~bg) & near_bg & (green_excess > 0.04)
     alpha = np.where(fringe, np.clip(1.0 - (green_excess - 0.04) * 4.5, 0.0, 1.0), alpha)
 
-    # Second 2px ring despill (suppresses ALL green bounce along silver hair & black dress silhouette!)
     pad2 = np.pad(bg | fringe, 1, mode="constant", constant_values=True)
     near2 = pad2[:-2, 1:-1] | pad2[2:, 1:-1] | pad2[1:-1, :-2] | pad2[1:-1, 2:]
     despill_mask = (~bg) & (near_bg | near2 | (green_excess > 0.02))

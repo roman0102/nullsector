@@ -36,7 +36,7 @@ const UNIT_SPRITE_METRICS: Record<
   string,
   { height: number; shadowRadius: number; hoverHeight?: number }
 > = {
-  hero_rin: { height: 2.32, shadowRadius: 0.56 },
+  hero_rin: { height: 2.18, shadowRadius: 0.54 },
   enemy_skitter: { height: 1.55, shadowRadius: 0.52 },
   enemy_kite: { height: 1.75, shadowRadius: 0.50, hoverHeight: 0.55 },
   enemy_ram: { height: 2.35, shadowRadius: 0.72 },

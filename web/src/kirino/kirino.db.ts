@@ -408,7 +408,7 @@ export const KIRINO_DB: KirinoDatabase = {
     },
     {
       "id": "hero_rin",
-      "displayName": "星野凛 · 零七号",
+      "displayName": "清野凛 · 零七号",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -425,7 +425,7 @@ export const KIRINO_DB: KirinoDatabase = {
         "id": "hero_rin",
         "is_boss": 0.0,
         "move_speed": 7.4,
-        "name": "星野凛 · 零七号",
+        "name": "清野凛 · 零七号",
         "portrait_asset_id": "portrait_hero_rin",
         "portrait_hurt_asset_id": "portrait_hero_rin_hurt",
         "portrait_overdrive_asset_id": "portrait_hero_rin_overdrive",

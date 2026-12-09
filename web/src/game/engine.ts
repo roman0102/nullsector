@@ -198,7 +198,7 @@ export class NullsectorEngine {
   private ambientMotes: THREE.Points;
   private moteOffsets: Float32Array;
 
-  // Player (星野凛 25-frame HD-2D + 360° 3D Weapon Orbiter)
+  // Player (清野凛 25-frame HD-2D + 360° 3D Weapon Orbiter)
   private playerDef: UnitDef;
   private playerRig: HD2DSpriteRig | null = null;
   private playerPos = new THREE.Vector3(0, 0, 0);
@@ -856,7 +856,7 @@ export class NullsectorEngine {
       .lerp(new THREE.Color("#ffffff"), 0.45);
     this.audio.startZoneBgm(zone.floorIndex, zone.bgmBpm);
 
-    // Spawn 星野凛 in Start room facing camera
+    // Spawn 清野凛 in Start room facing camera
     const startRoom = this.floor.rooms[0];
     this.playerPos.set(startRoom.x, 0, startRoom.z);
     if (this.playerRig) {
@@ -3371,7 +3371,7 @@ export class NullsectorEngine {
           ? "冰霜女武神"
           : activeSkin.id === "skin_crimson_phantom"
             ? "幻影零号"
-            : "星野凛";
+            : "清野凛";
 
     this.elSkillSlots.forEach((slot, i) => {
       const cd = this.skillCooldowns[i] ?? 0;

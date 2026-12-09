@@ -360,7 +360,7 @@ export function createHD2DSpriteRig(
 
   if (opts.enable3DWeaponOrbiter) {
     weaponOrbitPivot = new THREE.Group();
-    weaponOrbitPivot.position.set(0, h * 0.44, 0); // Clean waist/hand hover level (never covers boots!)
+    weaponOrbitPivot.position.set(0, h * 0.34, 0); // Clean Q-chibi waist/hand hover level!
     root.add(weaponOrbitPivot);
 
     weaponRecoilGroup = new THREE.Group();
