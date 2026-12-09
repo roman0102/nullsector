@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
 """
-NULLSECTOR v0.7 — 25-Frame Smooth HD-2D Hero Atlas Builder (5 Angles x [1 Idle + 4-Frame Run])
-- Slices 5-angle idle strip & five 4-frame alternating run-cycle strips cleanly via column alpha projection
-- Flood-fill chroma green removal + enclosed hole keying + cinematic green despill (0 green fringes!)
-- PRO ANIMATION ANTI-JITTER ALIGNMENT: centers every frame by upper-head centroid X & locks foot baseline Y
-  so Seinorin's head stays silky-steady while legs, arms, skirt & hair tips animate fluidly!
-- Outputs 2560x2560 (5x5 grid) RGBA atlases for Classic, Valkyrie Frost & Phantom Zero skins
+NULLSECTOR v1.0 — 40-Frame Master Action HD-2D Hero Atlas Builder
+Layout: 5 Columns (S, SE, E, NE, N) x 8 Rows (1920 x 3072 RGBA PNG, CELL = 384):
+  Row 0: Idle Open (eyes open, calm smile)
+  Row 1: Idle Blink (soft curved smiling closed-eyes blink + cozy settle)
+  Row 2: Run Frame 1 (High-energy contact stride A)
+  Row 3: Run Frame 2 (Low bouncy squash passing A)
+  Row 4: Run Frame 3 (High-energy contact stride B)
+  Row 5: Run Frame 4 (Joyful airborne mid-run hop B)
+  Row 6: Dash Swoop (Dramatic airborne chibi airplane-arms jet-dash)
+  Row 7: Combat / Skill-Cast (Fierce determined command-palm heroic pose)
+
+Pro Animation Anti-Jitter Pipeline:
+  - Locks every row in a direction column to Row 0's head width (zero head-size popping!)
+  - Preserves true relative vertical bounce/air-lift inside each 4-frame run strip
+    (crouches dip down, airborne hops genuinely lift off the ground!)
+  - Aligns horizontally by upper-head centroid X so the face stays rock-steady while
+    arms, boots, skirt, hair tips, and purple back bow animate dynamically!
 """
 
 from __future__ import annotations
 
-from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -26,15 +36,22 @@ OUT_DIRS = [
 ]
 
 SRC_IDLE = ART_DIR / "rin_chubby_idle_5dir_1796805509840.jpg"
+SRC_BLINK = ART_DIR / "rin_v10_blink_5dir_1796808624054.jpg"
+SRC_DASH = ART_DIR / "rin_v10_dash_5dir_v2_1796808700857.jpg"
+SRC_CAST = ART_DIR / "rin_v10_cast_5dir_1796808631880.jpg"
 SRC_RUN = [
-    ART_DIR / "rin_chubby_run_s_1796805566852.jpg",
-    ART_DIR / "rin_chubby_run_se_v2_1796805613082.jpg",
-    ART_DIR / "rin_chubby_run_e_1796805561105.jpg",
-    ART_DIR / "rin_chubby_run_ne_1796805567768.jpg",
-    ART_DIR / "rin_chubby_run_n_1796805564375.jpg",
+    ART_DIR / "rin_v10_run_s_1796808634007.jpg",
+    ART_DIR / "rin_v10_run_se_1796808668836.jpg",
+    ART_DIR / "rin_v10_run_e_1796808693611.jpg",
+    ART_DIR / "rin_v10_run_ne_1796808686880.jpg",
+    ART_DIR / "rin_v10_run_n_1796808692386.jpg",
 ]
 
-CELL = 512
+COLS = 5
+ROWS = 8
+CELL = 384  # 1920 x 3072 crisp 2.4x-supersampled master action atlas!
+BASELINE_Y = 368  # Ground contact baseline inside 384px cell (16px soft floor cushion)
+IDLE_TARGET_H = 328  # Matches approved v0.9 scale ratio (440/512 = 0.859 -> 330/384 = 0.859)
 
 
 def rgb_to_hsv_np(rgb: np.ndarray) -> np.ndarray:
@@ -86,8 +103,6 @@ def chroma_key_rgba(img_rgb: Image.Image) -> np.ndarray:
     rb_max = np.maximum(r, b)
     green_excess = g - rb_max
 
-    # Seinorin's palette is pure pearl-white / lavender / peach / gothic-black (0 green), so
-    # direct vectorized chroma-key removes both outer background & all enclosed holes in <0.1s!
     bg = (g > 0.34) & (green_excess > 0.14) & (g > r * 1.18) & (g > b * 1.18)
 
     alpha = np.where(bg, 0.0, 1.0).astype(np.float32)
@@ -109,10 +124,59 @@ def chroma_key_rgba(img_rgb: Image.Image) -> np.ndarray:
     return rgba
 
 
-def split_strip_figures(rgba: np.ndarray, expected_count: int) -> list[np.ndarray]:
-    """Slice a horizontal sprite strip cleanly into N individual figure crops using column alpha density."""
+def _keep_main_figure(sub: np.ndarray) -> np.ndarray:
+    """Keep only the primary 2D connected figure (drops any detached neighbor fingertip/hair bleed)."""
+    from collections import deque
+
+    fg = sub[..., 3] > 60
+    h, w = fg.shape
+    if not fg.any():
+        return sub
+    labels = np.zeros((h, w), dtype=np.int32)
+    cur = 0
+    sizes: list[int] = [0]
+    ys_all, xs_all = np.where(fg)
+    # Seed flood-fills on unvisited foreground pixels (sub-slice is small ~450x450 -> <15ms!)
+    for idx in range(len(ys_all)):
+        sy, sx = int(ys_all[idx]), int(xs_all[idx])
+        if labels[sy, sx] != 0:
+            continue
+        cur += 1
+        q = deque([(sy, sx)])
+        labels[sy, sx] = cur
+        cnt = 0
+        while q:
+            y, x = q.popleft()
+            cnt += 1
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < h and 0 <= nx < w and fg[ny, nx] and labels[ny, nx] == 0:
+                    labels[ny, nx] = cur
+                    q.append((ny, nx))
+        sizes.append(cnt)
+    if cur <= 1:
+        return sub
+    main_lbl = int(np.argmax(sizes[1:])) + 1
+    main_sz = sizes[main_lbl]
+    # Keep main body + any genuinely large piece (>8% of main) + tiny internal speckles away from border
+    keep = labels == main_lbl
+    for lbl in range(1, cur + 1):
+        if lbl == main_lbl:
+            continue
+        if sizes[lbl] >= main_sz * 0.08:
+            keep |= labels == lbl
+    cleaned = sub.copy()
+    cleaned[~keep, 3] = 0
+    return cleaned
+
+
+def split_strip_with_y(rgba: np.ndarray, expected_count: int) -> list[tuple[np.ndarray, int, int]]:
+    """
+    Slice a horizontal sprite strip into N figures, returning `(crop_rgba, orig_y0, orig_y1)`
+    so relative vertical crouch/hop offsets inside the strip are faithfully preserved!
+    """
     h, w, _ = rgba.shape
-    col_fg = (rgba[..., 3] > 60).sum(axis=0) > 6
+    col_density = (rgba[..., 3] > 60).sum(axis=0)
+    col_fg = col_density > 6
     spans: list[tuple[int, int]] = []
     in_span = False
     start = 0
@@ -127,52 +191,75 @@ def split_strip_figures(rgba: np.ndarray, expected_count: int) -> list[np.ndarra
     if in_span and w - start > 30:
         spans.append((start, w))
 
-    # Fallback: if two figures somehow touched, split evenly by expected_count
     if len(spans) != expected_count:
-        print(f"  [warn] detected {len(spans)} spans != expected {expected_count}; using equal-width slice fallback")
+        print(f"  [info] detected {len(spans)} spans != {expected_count}; using minimum-density valley splitter")
+        cuts = [0]
         step = w / float(expected_count)
-        spans = [(int(i * step), int((i + 1) * step)) for i in range(expected_count)]
+        win = int(w * 0.08)
+        for i in range(1, expected_count):
+            cx = int(round(i * step))
+            lo = max(cuts[-1] + 20, cx - win)
+            hi = min(w - 20, cx + win)
+            # Pick minimum column density (preferring centermost zero-density gap)
+            segment = col_density[lo:hi]
+            min_val = int(segment.min())
+            candidates = np.where(segment == min_val)[0] + lo
+            best_cut = int(candidates[len(candidates) // 2])
+            cuts.append(best_cut)
+        cuts.append(w)
+        spans = [(cuts[i], cuts[i + 1]) for i in range(expected_count)]
 
-    crops: list[np.ndarray] = []
+    out: list[tuple[np.ndarray, int, int]] = []
     for x0, x1 in spans:
-        sub = rgba[:, x0:x1]
+        sub = _keep_main_figure(rgba[:, x0:x1])
         ys = np.where((sub[..., 3] > 60).any(axis=1))[0]
         xs = np.where((sub[..., 3] > 60).any(axis=0))[0]
         if len(ys) == 0 or len(xs) == 0:
-            crops.append(np.zeros((64, 64, 4), dtype=np.uint8))
+            out.append((np.zeros((64, 64, 4), dtype=np.uint8), 0, 64))
             continue
         y0, y1 = max(0, int(ys[0]) - 2), min(h, int(ys[-1]) + 3)
         sx0, sx1 = max(0, int(xs[0]) - 2), min(sub.shape[1], int(xs[-1]) + 3)
-        crops.append(sub[y0:y1, sx0:sx1])
-    return crops
+        out.append((sub[y0:y1, sx0:sx1], y0, y1))
+    return out
 
 
-def place_in_cell(crop: np.ndarray, target_h: int = 442, baseline_y: int = 492) -> Image.Image:
-    """
-    Place cropped figure into 512x512 cell with:
-      - Exact consistent figurine height (`target_h`)
-      - Head-centroid horizontal lock (upper 45% alpha center X -> cell center 256!)
-        so her head stays rock-steady while legs & arms swing smoothly!
-      - Locked bottom boot baseline (`baseline_y`)
-    """
+def measure_head_width(crop: np.ndarray) -> float:
+    """Measure the widest horizontal opaque span across the head band (skipping thin top ahoge)."""
+    a = crop[..., 3] > 100
+    ch, cw = a.shape
+    row_widths = a.sum(axis=1)
+    max_rw = max(1, int(row_widths.max()))
+    # Skip ahoge: find first row whose opaque width >= 35% of max width
+    crown_rows = np.where(row_widths >= max_rw * 0.35)[0]
+    crown_y = int(crown_rows[0]) if len(crown_rows) else 0
+    band_end = min(ch, crown_y + max(10, int(ch * 0.42)))
+    band = row_widths[crown_y:band_end]
+    return float(np.percentile(band, 90)) if len(band) else float(cw)
+
+
+def place_scaled_in_cell(
+    crop: np.ndarray,
+    scale: float,
+    baseline_y: int = BASELINE_Y,
+) -> Image.Image:
+    """Resize crop by exact `scale`, lock head centroid horizontally to CELL/2, place bottom at `baseline_y`."""
     ch, cw, _ = crop.shape
-    scale = min(target_h / max(1, ch), (CELL - 24) / max(1, cw))
-    nw = max(1, int(round(cw * scale)))
-    nh = max(1, int(round(ch * scale)))
+    # Safety clamp so figure always fits inside 384x384 cell without clipping
+    max_scale = min((CELL - 12) / max(1, cw), (CELL - 12) / max(1, ch))
+    s = min(scale, max_scale)
+    nw = max(1, int(round(cw * s)))
+    nh = max(1, int(round(ch * s)))
     im = Image.fromarray(crop, mode="RGBA").resize((nw, nh), Image.Resampling.LANCZOS)
 
-    # Measure head horizontal centroid from upper 46% of resized alpha!
+    # Lock head horizontal center (upper 48% alpha centroid X -> CELL/2)
     a = np.array(im)[..., 3]
-    head_band = a[: max(1, int(nh * 0.46)), :]
-    ys, xs = np.where(head_band > 100)
-    if len(xs) > 20:
-        head_cx = float(xs.mean())
-    else:
-        head_cx = nw * 0.5
+    head_band = a[: max(1, int(nh * 0.48)), :]
+    _, xs = np.where(head_band > 100)
+    head_cx = float(xs.mean()) if len(xs) > 20 else nw * 0.5
 
     dx = int(round(CELL * 0.5 - head_cx))
     dx = max(4, min(CELL - nw - 4, dx))
-    dy = baseline_y - nh
+    dy = int(round(baseline_y - nh))
     dy = max(4, min(CELL - nh - 2, dy))
 
     cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
@@ -191,27 +278,23 @@ def apply_hero_skin(classic_atlas: Image.Image, skin: str) -> Image.Image:
     hsv = rgb_to_hsv_np(rgb)
     h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
 
-    # Protect warm skin & blush hues (orange/peach/pink h in [0.92..1.0] or [0.0..0.11] with moderate-high brightness)
-    is_skin = ((h < 0.11) | (h > 0.93)) & (v > 0.48) & (s > 0.08) & (s < 0.62)
-    # Violet / lavender accents (hair tips, crystal eyes, hairclip, purple back bow, boot straps, L2M pendant)
+    # Protect warm peach skin, pink cheeks & open-mouth tongue/inside colors
+    is_skin = ((h < 0.11) | (h > 0.92)) & (v > 0.42) & (s > 0.08) & (s < 0.68)
+    # Violet / lavender accents (hair tips, crystal eyes, hairclip, purple back bow, boot straps, pendant)
     is_violet = (h >= 0.63) & (h <= 0.89) & (s > 0.16)
-    # Dark gothic velvet dress & tights (low value, not skin)
+    # Dark gothic velvet dress & boots
     is_dark_fabric = (~is_skin) & (~is_violet) & (v < 0.34) & (s < 0.35)
 
     out_hsv = hsv.copy()
     if skin == "valkyrie":
-        # Smooth arctic-cyan hair tips/eyes/bow/clip
         out_hsv[..., 0] = np.where(is_violet, (0.54 + (h - 0.74) * 0.45) % 1.0, out_hsv[..., 0])
         out_hsv[..., 1] = np.where(is_violet, np.clip(s * 1.08, 0.0, 1.0), out_hsv[..., 1])
-        # Smooth sapphire-navy velvet dress (clean continuous lift — zero speckling!)
         out_hsv[..., 0] = np.where(is_dark_fabric, 0.59, out_hsv[..., 0])
         out_hsv[..., 1] = np.where(is_dark_fabric, np.clip(0.38 + (0.34 - v) * 0.55, 0.0, 0.62), out_hsv[..., 1])
         out_hsv[..., 2] = np.where(is_dark_fabric, np.clip(v * 1.38 + 0.08, 0.0, 0.58), out_hsv[..., 2])
     elif skin == "phantom":
-        # Crimson-rose eyes, hair tips, clip & back bow
         out_hsv[..., 0] = np.where(is_violet, (0.965 + (h - 0.74) * 0.35) % 1.0, out_hsv[..., 0])
         out_hsv[..., 1] = np.where(is_violet, np.clip(s * 1.15, 0.0, 1.0), out_hsv[..., 1])
-        # Deep midnight obsidian-wine dress
         out_hsv[..., 0] = np.where(is_dark_fabric, 0.94, out_hsv[..., 0])
         out_hsv[..., 1] = np.where(is_dark_fabric, np.clip(s * 1.2 + 0.14, 0.0, 0.42), out_hsv[..., 1])
         out_hsv[..., 2] = np.where(is_dark_fabric, np.clip(v * 0.92, 0.0, 1.0), out_hsv[..., 2])
@@ -224,63 +307,115 @@ def apply_hero_skin(classic_atlas: Image.Image, skin: str) -> Image.Image:
 
 
 def main() -> None:
-    print("Extracting 5-angle Idle sheet...")
-    idle_rgba = chroma_key_rgba(Image.open(SRC_IDLE))
-    idle_figs = split_strip_figures(idle_rgba, 5)
+    print("Extracting 5-dir Idle, Blink, Dash & Cast strips...")
+    idle_figs = split_strip_with_y(chroma_key_rgba(Image.open(SRC_IDLE)), 5)
+    blink_figs = split_strip_with_y(chroma_key_rgba(Image.open(SRC_BLINK)), 5)
+    dash_figs = split_strip_with_y(chroma_key_rgba(Image.open(SRC_DASH)), 5)
+    cast_figs = split_strip_with_y(chroma_key_rgba(Image.open(SRC_CAST)), 5)
 
-    # 2560 x 2560 atlas: 5 cols (S, SE, E, NE, N) x 5 rows (Row 0 = Idle, Rows 1..4 = 4-Frame Run)
-    atlas = Image.new("RGBA", (CELL * 5, CELL * 5), (0, 0, 0, 0))
+    # 1920 x 3072 master action atlas (5 cols x 8 rows)
+    atlas = Image.new("RGBA", (CELL * COLS, CELL * ROWS), (0, 0, 0, 0))
+    dir_names = ["S ", "SE", "E ", "NE", "N "]
 
-    for col in range(5):
-        cell_idle = place_in_cell(idle_figs[col], target_h=440, baseline_y=492)
-        atlas.paste(cell_idle, (col * CELL, 0))
+    for col in range(COLS):
+        # Row 0: Idle Open — defines canonical head width for this direction column!
+        idle_crop, _, _ = idle_figs[col]
+        idle_scale = min(IDLE_TARGET_H / max(1, idle_crop.shape[0]), (CELL - 18) / max(1, idle_crop.shape[1]))
+        ref_head_w = measure_head_width(idle_crop) * idle_scale
+        atlas.paste(place_scaled_in_cell(idle_crop, idle_scale, BASELINE_Y), (col * CELL, 0 * CELL))
 
+        # Row 1: Idle Blink — match head width directly to Row 0!
+        blink_crop, _, _ = blink_figs[col]
+        blink_hw = max(1.0, measure_head_width(blink_crop))
+        blink_scale = ref_head_w / blink_hw
+        atlas.paste(place_scaled_in_cell(blink_crop, blink_scale, BASELINE_Y), (col * CELL, 1 * CELL))
+
+        # Rows 2..5: High-Energy 4-Frame Run Cycle with ONE uniform strip scale + TRUE vertical bounce!
         print(f"Extracting 4-frame Run strip col={col} ({SRC_RUN[col].name})...")
-        run_rgba = chroma_key_rgba(Image.open(SRC_RUN[col]))
-        run_figs = split_strip_figures(run_rgba, 4)
-        for rf in range(4):
-            # Subtle 5px natural bounce lift on passing frames (rf=1,3) while keeping stride crisp!
-            base_y = 486 if (rf % 2 == 1) else 492
-            cell_run = place_in_cell(run_figs[rf], target_h=442, baseline_y=base_y)
-            atlas.paste(cell_run, (col * CELL, (rf + 1) * CELL))
+        run_figs = split_strip_with_y(chroma_key_rgba(Image.open(SRC_RUN[col])), 4)
+        strip_head_ws = [measure_head_width(c) for c, _, _ in run_figs]
+        median_hw = float(np.median(strip_head_ws))
+        # Clamp scale subtly so head size stays rock-steady vs Idle!
+        run_scale = ref_head_w / max(1.0, median_hw)
+        strip_ground_y1 = max(y1 for _, _, y1 in run_figs)
+
+        run_cells: list[np.ndarray] = []
+        for rf, (rcrop, _, ry1) in enumerate(run_figs):
+            # True airborne lift preserved directly from Nano Banana 3 strip (capped to 28px so no top clip)
+            lift_px = int(round(np.clip((strip_ground_y1 - ry1) * run_scale, 0, 28)))
+            cell_run = place_scaled_in_cell(rcrop, run_scale, BASELINE_Y - lift_px)
+            atlas.paste(cell_run, (col * CELL, (2 + rf) * CELL))
+            run_cells.append(np.array(cell_run, dtype=np.float32))
+
+        # Quantitative inter-frame motion check (% of silhouette pixels changing between consecutive run frames)
+        diffs = []
+        for i in range(4):
+            a0 = run_cells[i][..., 3] > 60
+            a1 = run_cells[(i + 1) % 4][..., 3] > 60
+            union = max(1, int((a0 | a1).sum()))
+            xor_pct = 100.0 * float((a0 ^ a1).sum()) / union
+            diffs.append(xor_pct)
+        print(f"  [{dir_names[col]}] Run silhouette delta F1-F2-F3-F4: " + " / ".join(f"{d:.1f}%" for d in diffs))
+
+        # Row 6: Airborne Jet-Dash — match head width to Row 0 + 18px natural mid-air lift!
+        dash_crop, _, _ = dash_figs[col]
+        dash_hw = max(1.0, measure_head_width(dash_crop))
+        dash_scale = ref_head_w / dash_hw
+        atlas.paste(place_scaled_in_cell(dash_crop, dash_scale, BASELINE_Y - 18), (col * CELL, 6 * CELL))
+
+        # Row 7: Heroic Combat / Skill-Cast — match head width to Row 0, planted wide stance!
+        cast_crop, _, _ = cast_figs[col]
+        cast_hw = max(1.0, measure_head_width(cast_crop))
+        cast_scale = ref_head_w / cast_hw
+        atlas.paste(place_scaled_in_cell(cast_crop, cast_scale, BASELINE_Y), (col * CELL, 7 * CELL))
 
     for skin in ("classic", "valkyrie", "phantom"):
         out_im = apply_hero_skin(atlas, skin)
         fname = f"sprite_hero_rin_{skin}.png"
         for d in OUT_DIRS:
             d.mkdir(parents=True, exist_ok=True)
-            out_im.save(d / fname, optimize=True)
-        kb = (OUT_DIRS[0] / fname).stat().st_size / 1024.0
-        print(f"  Saved {fname} ({out_im.size[0]}x{out_im.size[1]}, {kb:.1f} KB)")
+            out_path = d / fname
+            out_im.save(out_path, optimize=True)
+            kb = out_path.stat().st_size / 1024.0
+            print(f"Saved {out_path} ({out_im.size[0]}x{out_im.size[1]}, {kb:.1f} KB)")
 
-    # Build a dark-checkerboard QA preview sheet showing all 25 frames + Valkyrie/Phantom comparison!
-    qa_w, qa_h = 1280, 1536
-    qa = Image.new("RGBA", (qa_w, qa_h), (20, 24, 34, 255))
-    # Subtle checkerboard background so alpha cleanliness is immediately visible
-    chk = ImageDraw.Draw(qa)
-    for y in range(0, qa_h, 24):
-        for x in range(0, qa_w, 24):
-            if ((x // 24) + (y // 24)) % 2 == 0:
-                chk.rectangle([x, y, x + 23, y + 23], fill=(28, 34, 48, 255))
-    qa.alpha_composite(atlas.resize((1280, 1280), Image.Resampling.LANCZOS), (0, 0))
+    # Build clean dark-checkerboard QA preview sheet (all 8 rows x 5 dirs + Row 9 Valkyrie/Phantom sample)
+    thumb = 200
+    qa = Image.new("RGB", (thumb * COLS, thumb * (ROWS + 1)), (18, 22, 34))
+    draw = ImageDraw.Draw(qa)
+    for gy in range(0, qa.height, 20):
+        for gx in range(0, qa.width, 20):
+            if ((gx // 20) + (gy // 20)) % 2 == 0:
+                draw.rectangle([gx, gy, gx + 19, gy + 19], fill=(26, 31, 46))
 
-    valk = apply_hero_skin(atlas, "valkyrie")
-    phan = apply_hero_skin(atlas, "phantom")
-    # Bottom comparison strip: Valkyrie S/E/N + Phantom S/E
-    preview_slots = [
-        (valk, 0, 0),
-        (valk, 2, 1),
-        (valk, 4, 0),
-        (phan, 0, 0),
-        (phan, 2, 1),
+    classic_im = Image.open(OUT_DIRS[0] / "sprite_hero_rin_classic.png")
+    valk_im = Image.open(OUT_DIRS[0] / "sprite_hero_rin_valkyrie.png")
+    phan_im = Image.open(OUT_DIRS[0] / "sprite_hero_rin_phantom.png")
+
+    for r in range(ROWS):
+        for c in range(COLS):
+            tile = classic_im.crop((c * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL)).resize(
+                (thumb, thumb), Image.Resampling.LANCZOS
+            )
+            qa.paste(tile, (c * thumb, r * thumb), tile)
+
+    # Row 8: Valkyrie (Idle, Run1, Dash) + Phantom (Idle, Cast)
+    skin_samples = [
+        (valk_im, 0, 0),
+        (valk_im, 2, 2),
+        (valk_im, 2, 6),
+        (phan_im, 0, 0),
+        (phan_im, 0, 7),
     ]
-    for i, (src_a, c, r) in enumerate(preview_slots):
-        tile = src_a.crop((c * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL)).resize((256, 256), Image.Resampling.LANCZOS)
-        qa.alpha_composite(tile, (i * 256, 1280))
+    for i, (im_src, c, r) in enumerate(skin_samples):
+        tile = im_src.crop((c * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL)).resize(
+            (thumb, thumb), Image.Resampling.LANCZOS
+        )
+        qa.paste(tile, (i * thumb, ROWS * thumb), tile)
 
-    qa_path = ART_DIR / "rin_v07_25frame_qa.png"
-    qa.convert("RGB").save(qa_path)
-    print("Saved 25-frame QA sheet ->", qa_path)
+    qa_path = ART_DIR / "rin_v10_40frame_qa.png"
+    qa.save(qa_path)
+    print(f"Wrote 40-frame QA sheet -> {qa_path}")
 
 
 if __name__ == "__main__":

@@ -126,6 +126,13 @@ interface Particle {
   life: number;
   maxLife: number;
   mesh: THREE.Mesh;
+  kind?: "spark" | "puff" | "casing";
+  gravity?: number;
+  bounce?: number;
+  spinX?: number;
+  spinZ?: number;
+  baseScale?: number;
+  growTo?: number;
 }
 
 interface BeamFx {
@@ -213,7 +220,6 @@ export class NullsectorEngine {
   private dashDirX = 0;
   private dashDirZ = 1;
   private dashTrailAcc = 0;
-  private footDustAcc = 0;
   private lastMouseMoveMs = 0;
 
   // Weapons, Skills & Implants
@@ -275,6 +281,8 @@ export class NullsectorEngine {
   private bulletHaloEnemyGeo = new THREE.SphereGeometry(0.24, 12, 8);
   private bulletCoreWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   private particleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+  private puffGeo = new THREE.SphereGeometry(0.17, 8, 6);
+  private casingGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.095, 6);
   private pickupGeo = new THREE.OctahedronGeometry(0.24, 0);
 
   // Lifecycle & Persistent Core Lab Store
@@ -534,7 +542,6 @@ export class NullsectorEngine {
     this.dashTimer = 0;
     this.dashCooldown = 0;
     this.dashTrailAcc = 0;
-    this.footDustAcc = 0;
     this.playerAimAngle = 0; // Start facing camera so Seinorin greets the player cleanly!
     this.installedImplants.clear();
     this.elImplantOverlay.classList.add("hidden");
@@ -1135,6 +1142,7 @@ export class NullsectorEngine {
       this.reloadTimer -= dt;
       if (this.reloadTimer <= 0) {
         this.ammo[this.weaponIdx] = this.currentWeapon().magSize;
+        this.audio.playReloadComplete();
         this.syncWeaponHud();
       }
     }
@@ -1156,11 +1164,11 @@ export class NullsectorEngine {
       moveZ = this.dashDirZ;
       speedRatio = 2.0;
       this.dashTrailAcc += dt;
-      if (this.dashTrailAcc >= 0.048) {
+      if (this.dashTrailAcc >= 0.042) {
         this.dashTrailAcc = 0;
         const skin = this.meta.getEquippedSkin();
         this.spawnAfterimage(skin.auraHex);
-        this.spawnSparks(this.playerPos.x, 0.4, this.playerPos.z, skin.auraHex, 3);
+        this.spawnDustPuff(this.playerPos.x, 0.25, this.playerPos.z, skin.auraHex, 2, 0.72);
       }
     } else {
       let mx = 0;
@@ -1181,21 +1189,6 @@ export class NullsectorEngine {
         this.playerPos.x += mx * speed * dt;
         this.playerPos.z += mz * speed * dt;
         this.floor.resolveCircle(this.playerPos, this.playerDef.collisionRadius);
-
-        // Grounded boot-step dust puffs every ~0.18s (eliminates floating/skating feel!)
-        this.footDustAcc += dt;
-        if (this.footDustAcc >= 0.18) {
-          this.footDustAcc = 0;
-          this.spawnSparks(
-            this.playerPos.x - mx * 0.22,
-            0.1,
-            this.playerPos.z - mz * 0.22,
-            "#cbd5e1",
-            2
-          );
-        }
-      } else {
-        this.footDustAcc = 0.14;
       }
     }
 
@@ -1216,7 +1209,7 @@ export class NullsectorEngine {
       this.playerAimAngle = lerpAngle(this.playerAimAngle, travelAngle, Math.min(1, dt * 18));
     }
 
-    // Update 25-frame HD-2D hero + 360° 3D weapon orbiter + real-time wall-edge cutaway!
+    // Update 40-frame HD-2D hero state machine + 360° 3D weapon orbiter + real-time wall-edge cutaway!
     this.playerRig.root.position.copy(this.playerPos);
     wallCutawayUniforms.uPlayerPos.value.copy(this.playerPos);
     this.playerRig.updateMotion(dt, {
@@ -1226,6 +1219,41 @@ export class NullsectorEngine {
       moveX,
       moveZ,
       dashing: this.dashTimer > 0,
+      reloading: this.reloadTimer > 0,
+      onFootstep: (stepIdx) => {
+        // Exact boot-strike synced chibi dust puff + soft pitter-patter foley!
+        const lateral = (stepIdx % 2 === 0 ? 1 : -1) * 0.16;
+        const perpX = -moveZ * lateral;
+        const perpZ = moveX * lateral;
+        this.spawnDustPuff(
+          this.playerPos.x - moveX * 0.24 + perpX,
+          0.11,
+          this.playerPos.z - moveZ * 0.24 + perpZ,
+          "#e2e8f0",
+          2,
+          0.62
+        );
+        this.audio.playFootstep(stepIdx);
+      },
+      onRunStart: () => {
+        this.spawnDustPuff(
+          this.playerPos.x - moveX * 0.26,
+          0.14,
+          this.playerPos.z - moveZ * 0.26,
+          "#f1f5f9",
+          3,
+          0.78
+        );
+      },
+      onRunStop: () => {
+        this.spawnDustPuff(this.playerPos.x, 0.11, this.playerPos.z, "#cbd5e1", 3, 0.68);
+      },
+      onDashLand: () => {
+        const skin = this.meta.getEquippedSkin();
+        this.spawnDustPuff(this.playerPos.x, 0.14, this.playerPos.z, skin.auraHex, 5, 0.92);
+        this.spawnShockRing(this.playerPos.x, this.playerPos.z, 1.15, new THREE.Color(skin.auraHex).getHex(), 0.20);
+        this.audio.playFootstep(0);
+      },
     });
     this.playerLight.position.set(this.playerPos.x, 2.15, this.playerPos.z + 1.05);
 
@@ -1588,6 +1616,15 @@ export class NullsectorEngine {
     }
 
     this.spawnSparks(muzzleWorld.x, muzzleWorld.y, muzzleWorld.z, shotColor, isRail || isMortar ? 10 : 4);
+    const ejectWorld = new THREE.Vector3();
+    if (this.playerRig?.getEjectWorldPos) {
+      this.playerRig.getEjectWorldPos(ejectWorld);
+    } else {
+      ejectWorld.copy(muzzleWorld);
+    }
+    const casingColor =
+      w.id === "cryo_smg" ? "#67e8f9" : w.id === "lance_railgun" ? "#c084fc" : w.id === "nova_launcher" ? "#fb923c" : "#fbbf24";
+    this.spawnShellCasing(ejectWorld.x, ejectWorld.y, ejectWorld.z, this.playerAimAngle, casingColor);
 
     if (this.ammo[this.weaponIdx] <= 0) {
       this.startReload();
@@ -1599,6 +1636,7 @@ export class NullsectorEngine {
     if (this.reloadTimer > 0) return;
     if (this.ammo[this.weaponIdx] >= this.currentWeapon().magSize) return;
     this.reloadTimer = this.currentWeapon().reloadSec;
+    this.audio.playReloadStart();
     this.syncWeaponHud();
   }
 
@@ -1611,6 +1649,18 @@ export class NullsectorEngine {
     this.playerEnergy -= sk.energyCost;
     this.skillCooldowns[idx] = sk.cooldownSec * mods.cooldownMult;
     this.audio.playSkill(sk.id as SkillSfxId, sk.duckAudioSec || 0.45);
+    this.playerRig?.triggerSkillCast?.(sk.id === "skill_overdrive" ? 0.48 : 0.36);
+    const castTintHex =
+      sk.id === "skill_arc" ? 0x38bdf8 : sk.id === "skill_flare" ? 0xfb923c : 0x34d399;
+    this.spawnShockRing(this.playerPos.x, this.playerPos.z, 2.2, castTintHex, 0.28);
+    this.spawnDustPuff(
+      this.playerPos.x,
+      0.16,
+      this.playerPos.z,
+      sk.id === "skill_arc" ? "#38bdf8" : sk.id === "skill_flare" ? "#fb923c" : "#34d399",
+      6,
+      0.95
+    );
 
     if (sk.id === "skill_arc") {
       // Chain lightning jumping across up to 4 nearest enemies!
@@ -2597,6 +2647,7 @@ export class NullsectorEngine {
     e.hp -= amount;
     if (popStyle !== "burn") {
       e.rig.flashHit(popStyle === "pierce" ? 0x38bdf8 : popStyle === "chill" ? 0x67e8f9 : 0xffffff);
+      e.rig.triggerHurt?.(e.x - this.playerPos.x, e.z - this.playerPos.z);
     }
     this.audio.playHit(isCrit);
 
@@ -2737,6 +2788,7 @@ export class NullsectorEngine {
     this.combo = 0;
     this.shake = Math.max(this.shake, 0.5);
     this.playerRig?.flashHit(0xf43f5e);
+    this.playerRig?.triggerHurt?.(Math.sin(this.playerAimAngle), Math.cos(this.playerAimAngle));
     this.audio.playExplosion(false);
     this.spawnSparks(this.playerPos.x, 1.0, this.playerPos.z, "#f43f5e", 10);
 
@@ -2807,8 +2859,91 @@ export class NullsectorEngine {
         life: 0.25 + Math.random() * 0.3,
         maxLife: 0.55,
         mesh: m,
+        kind: "spark",
       });
     }
+  }
+
+  /** Soft expanding anime chibi dust clouds synced to foot-plants, run bursts, stops & dash landings! */
+  private spawnDustPuff(
+    x: number,
+    y: number,
+    z: number,
+    colorHex: string,
+    count: number,
+    scale = 0.72
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colorHex),
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      });
+      const m = new THREE.Mesh(this.puffGeo, mat);
+      const ox = (Math.random() - 0.5) * 0.26;
+      const oz = (Math.random() - 0.5) * 0.26;
+      m.position.set(x + ox, y, z + oz);
+      const s0 = scale * (0.55 + Math.random() * 0.45);
+      m.scale.setScalar(s0);
+      this.fxGroup.add(m);
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.5 + Math.random() * 1.1;
+      const maxLife = 0.26 + Math.random() * 0.16;
+      this.particles.push({
+        x: x + ox,
+        y,
+        z: z + oz,
+        vx: Math.cos(ang) * spd,
+        vy: 0.55 + Math.random() * 0.65,
+        vz: Math.sin(ang) * spd,
+        life: maxLife,
+        maxLife,
+        mesh: m,
+        kind: "puff",
+        gravity: -1.4,
+        baseScale: s0,
+        growTo: s0 * 2.15,
+      });
+    }
+  }
+
+  /** Bouncing spinning 3D brass/plasma shell casings ejected from 清野凛's floating cyber-weapon! */
+  private spawnShellCasing(
+    x: number,
+    y: number,
+    z: number,
+    aimAngle: number,
+    colorHex: string
+  ): void {
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(colorHex),
+      transparent: true,
+      opacity: 0.95,
+    });
+    const m = new THREE.Mesh(this.casingGeo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+    this.fxGroup.add(m);
+    const ejectAng = aimAngle - Math.PI * 0.58 + (Math.random() - 0.5) * 0.35;
+    const spd = 2.4 + Math.random() * 1.6;
+    const maxLife = 0.68 + Math.random() * 0.22;
+    this.particles.push({
+      x,
+      y,
+      z,
+      vx: Math.sin(ejectAng) * spd,
+      vy: 2.3 + Math.random() * 1.3,
+      vz: Math.cos(ejectAng) * spd,
+      life: maxLife,
+      maxLife,
+      mesh: m,
+      kind: "casing",
+      gravity: 17.5,
+      bounce: 0.44,
+      spinX: (Math.random() - 0.5) * 24,
+      spinZ: 12 + Math.random() * 14,
+    });
   }
 
   private spawnBeam(a: THREE.Vector3, b: THREE.Vector3, colorHex: number, dur = 0.25): void {
@@ -2850,15 +2985,63 @@ export class NullsectorEngine {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
-      p.vy -= 16 * dt;
-      p.x += p.vx * dt;
-      p.y = Math.max(0.08, p.y + p.vy * dt);
-      p.z += p.vz * dt;
-      p.mesh.position.set(p.x, p.y, p.z);
-      const s = Math.max(0.05, p.life / p.maxLife);
-      p.mesh.scale.setScalar(s);
+      const frac = Math.max(0, p.life / p.maxLife);
+
+      if (p.kind === "puff") {
+        p.vx *= Math.max(0, 1 - dt * 3.8);
+        p.vz *= Math.max(0, 1 - dt * 3.8);
+        p.vy += 0.65 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.mesh.position.set(p.x, p.y, p.z);
+        const s0 = p.baseScale ?? 0.6;
+        const s1 = p.growTo ?? 1.4;
+        const sc = s0 + (1 - frac) * (s1 - s0);
+        p.mesh.scale.set(sc, sc * 0.72, sc);
+        const pmat = p.mesh.material as THREE.MeshBasicMaterial;
+        pmat.opacity = frac * frac * 0.46;
+      } else if (p.kind === "casing") {
+        p.vy -= (p.gravity ?? 17.5) * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        if (p.y <= 0.045) {
+          p.y = 0.045;
+          if (Math.abs(p.vy) > 0.6) {
+            p.vy = -p.vy * (p.bounce ?? 0.44);
+            p.vx *= 0.68;
+            p.vz *= 0.68;
+            p.spinX = (p.spinX ?? 0) * 0.65;
+            p.spinZ = (p.spinZ ?? 0) * 0.65;
+          } else {
+            p.vy = 0;
+            p.vx *= 0.85;
+            p.vz *= 0.85;
+            p.spinX = 0;
+            p.spinZ = 0;
+          }
+        }
+        p.mesh.position.set(p.x, p.y, p.z);
+        p.mesh.rotation.x += (p.spinX ?? 0) * dt;
+        p.mesh.rotation.z += (p.spinZ ?? 0) * dt;
+        const cmat = p.mesh.material as THREE.MeshBasicMaterial;
+        cmat.opacity = Math.min(0.95, frac * 3.2);
+      } else {
+        p.vy -= 16 * dt;
+        p.x += p.vx * dt;
+        p.y = Math.max(0.08, p.y + p.vy * dt);
+        p.z += p.vz * dt;
+        p.mesh.position.set(p.x, p.y, p.z);
+        const s = Math.max(0.05, frac);
+        p.mesh.scale.setScalar(s);
+      }
+
       if (p.life <= 0) {
         this.fxGroup.remove(p.mesh);
+        if (p.kind === "puff" || p.kind === "casing") {
+          (p.mesh.material as THREE.Material).dispose();
+        }
         this.particles.splice(i, 1);
       }
     }
@@ -3200,6 +3383,7 @@ export class NullsectorEngine {
     this.weaponIdx = idx;
     this.reloadTimer = 0;
     this.playerRig?.setWeapon?.(this.currentWeapon().id);
+    this.audio.playWeaponSwap();
     this.syncWeaponHud();
   }
 

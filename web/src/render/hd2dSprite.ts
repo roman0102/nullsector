@@ -221,7 +221,7 @@ function build3DWeaponArsenal(): Map<string, WeaponModelEntry> {
 
 export interface HD2DSpriteOptions {
   height: number;
-  /** True for Seinorin's 5x5 (5 angles x [1 Idle + 4-frame alternating run]) atlas; false for single-frame enemy/boss. */
+  /** True for Seinorin's 5x8 (5 angles x [Idle, Blink, 4-Frame Sprint, Aero Dash, Skill Cast]) master action atlas. */
   isHeroAtlas: boolean;
   shadowRadius: number;
   hoverHeight?: number;
@@ -246,15 +246,23 @@ export interface HD2DSpriteRig {
       moveX: number;
       moveZ: number;
       dashing?: boolean;
+      reloading?: boolean;
       chilled?: boolean;
       burning?: boolean;
+      onFootstep?: (stepIdx: number) => void;
+      onDashLand?: () => void;
+      onRunStart?: () => void;
+      onRunStop?: () => void;
     }
   ): void;
   triggerAttackKick(strength?: number): void;
+  triggerSkillCast?(durationSec?: number): void;
+  triggerHurt?(knockX?: number, knockZ?: number): void;
   flashHit(colorHex?: number): void;
   setSpriteTexture(tex: THREE.Texture, auraHex?: string): void;
   setWeapon?(weaponId: string): void;
   getMuzzleWorldPos(out: THREE.Vector3): THREE.Vector3;
+  getEjectWorldPos?(out: THREE.Vector3): THREE.Vector3;
   getChestWorldPos(out: THREE.Vector3): THREE.Vector3;
   createAfterimage(colorHex: string): THREE.Mesh;
 }
@@ -265,6 +273,8 @@ const STAND_TILT_RAD = -0.34;
 const STUDIO_NORMAL_TINT = new THREE.Color("#dedfe8");
 const STUDIO_CHILL_TINT = new THREE.Color("#9be7f8");
 const STUDIO_BURN_TINT = new THREE.Color("#fbc99d");
+const HERO_COLS = 5;
+const HERO_ROWS = 8;
 
 export function createHD2DSpriteRig(
   baseTexture: THREE.Texture,
@@ -282,9 +292,10 @@ export function createHD2DSpriteRig(
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   if (opts.isHeroAtlas) {
-    // 5 cols (S, SE, E, NE, N) x 5 rows (row 0 = Idle at top v=0.8..1.0; rows 1..4 = 4-frame run!)
-    tex.repeat.set(0.2, 0.2);
-    tex.offset.set(0, 0.8);
+    // 5 cols (S, SE, E, NE, N) x 8 rows:
+    // Row 0 = Idle Open, Row 1 = Idle Blink, Rows 2..5 = 4-Frame Sprint, Row 6 = Aero Dash, Row 7 = Combat/Skill Cast
+    tex.repeat.set(1 / HERO_COLS, 1 / HERO_ROWS);
+    tex.offset.set(0, 1 - 1 / HERO_ROWS);
   } else {
     tex.repeat.set(1, 1);
     tex.offset.set(0, 0);
@@ -354,9 +365,11 @@ export function createHD2DSpriteRig(
   // Independent 360° smoothly-aiming 3D Weapon Orbiter (all 6 swappable weapons!)
   let weaponOrbitPivot: THREE.Group | null = null;
   let weaponRecoilGroup: THREE.Group | null = null;
+  let weaponMountHalo: THREE.Mesh | null = null;
   let weaponMountHaloMat: THREE.MeshBasicMaterial | null = null;
   let arsenal: Map<string, WeaponModelEntry> | null = null;
   let activeWeaponId = opts.initialWeaponId ?? "hornet_smg";
+  let baseAuraColor = new THREE.Color(opts.accentHex ?? "#a855f7");
 
   if (opts.enable3DWeaponOrbiter) {
     weaponOrbitPivot = new THREE.Group();
@@ -371,16 +384,16 @@ export function createHD2DSpriteRig(
     const haloGeo = new THREE.RingGeometry(0.11, 0.16, 20);
     haloGeo.rotateX(-Math.PI / 2);
     weaponMountHaloMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(opts.accentHex ?? "#a855f7"),
+      color: baseAuraColor.clone(),
       transparent: true,
       opacity: 0.55,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const halo = new THREE.Mesh(haloGeo, weaponMountHaloMat);
-    halo.position.set(0, -0.09, 0.12);
-    weaponRecoilGroup.add(halo);
+    weaponMountHalo = new THREE.Mesh(haloGeo, weaponMountHaloMat);
+    weaponMountHalo.position.set(0, -0.09, 0.12);
+    weaponRecoilGroup.add(weaponMountHalo);
 
     arsenal = build3DWeaponArsenal();
     for (const entry of arsenal.values()) {
@@ -390,14 +403,42 @@ export function createHD2DSpriteRig(
     if (initEntry) initEntry.group.visible = true;
   }
 
-  // Runtime animation state
+  // Rich Pro Animation State Machine Variables
   let facingAngle = 0;
   let clock = Math.random() * 6.28;
   let strideAccum = 0;
+  let lastStepHalf = -1;
+  let stepCounter = 0;
   let prevPos = new THREE.Vector3();
   let hasPrevPos = false;
+  let wasMoving = false;
+  let wasDashing = false;
+  let lastMoveX = 0;
+
+  // Expressive Secondary Motion Timers
   let recoilTimer = 0;
   let recoilStrength = 0;
+  let combatFocusTimer = 0;
+  let skillCastTimer = 0;
+  let skillCastDur = 0.38;
+  let hurtTimer = 0;
+  let hurtTiltSign = 1;
+  let turnPopTimer = 0;
+  let runStartTimer = 0;
+  let stopSettleTimer = 0;
+  let stopTiltSign = 0;
+  let landSquashTimer = 0;
+  let footSquishTimer = 0;
+  let weaponSwapTimer = 0;
+  let reloadSpinPhase = 0;
+
+  // Natural Idle Blinking Scheduler (single & occasional double blinks!)
+  let blinkCooldown = 2.4 + Math.random() * 2.2;
+  let blinkHold = 0;
+  let doubleBlinkQueued = false;
+
+  // Smooth spring-damped secondary motion state
+  let smoothTiltZ = 0;
   let flashTimer = 0;
   let flashColor = new THREE.Color("#ffffff");
   let currentCol = 0;
@@ -411,10 +452,9 @@ export function createHD2DSpriteRig(
     currentRow = row;
     currentFlipX = flipX;
     if (opts.isHeroAtlas) {
-      const uW = 0.2;
-      const vH = 0.2;
-      // Row 0 = Idle (top row -> v = 0.8); Rows 1..4 = Run frames 1..4 (v = 0.6, 0.4, 0.2, 0.0)
-      const vOff = 0.8 - row * 0.2;
+      const uW = 1 / HERO_COLS;
+      const vH = 1 / HERO_ROWS;
+      const vOff = 1 - (row + 1) * vH;
       if (flipX) {
         activeTex.repeat.set(-uW, vH);
         activeTex.offset.set((col + 1) * uW, vOff);
@@ -484,93 +524,309 @@ export function createHD2DSpriteRig(
       prevPos.copy(root.position);
       hasPrevPos = true;
 
-      // 1) Update directional frame + smooth 4-frame alternating run cycle
+      // Decay action & secondary motion timers
+      if (combatFocusTimer > 0) combatFocusTimer = Math.max(0, combatFocusTimer - cdt);
+      if (skillCastTimer > 0) skillCastTimer = Math.max(0, skillCastTimer - cdt);
+      if (hurtTimer > 0) hurtTimer = Math.max(0, hurtTimer - cdt);
+      if (turnPopTimer > 0) turnPopTimer = Math.max(0, turnPopTimer - cdt);
+      if (runStartTimer > 0) runStartTimer = Math.max(0, runStartTimer - cdt);
+      if (stopSettleTimer > 0) stopSettleTimer = Math.max(0, stopSettleTimer - cdt);
+      if (landSquashTimer > 0) landSquashTimer = Math.max(0, landSquashTimer - cdt);
+      if (footSquishTimer > 0) footSquishTimer = Math.max(0, footSquishTimer - cdt);
+      if (weaponSwapTimer > 0) weaponSwapTimer = Math.max(0, weaponSwapTimer - cdt);
+
+      const isDashing = Boolean(m.dashing);
       if (opts.isHeroAtlas) {
-        // When moving cleanly without actively back-aiming, face look angle (already smartly blended in engine.ts!)
-        const { col, flipX } = pickHeroColumn(a);
-        let row = 0;
-        if (m.moving) {
-          // Distance-locked smooth 4-frame loop (1 -> 2 -> 3 -> 4 -> 1)
-          const stepAdv = Math.max(distMoved * 1.48, cdt * 7.8 * Math.max(0.7, m.speedRatio));
-          strideAccum = (strideAccum + stepAdv) % 4.0;
-          row = 1 + Math.floor(strideAccum); // 1, 2, 3, or 4
+        // Detect state transitions for tactile anticipation, braking & landing juice!
+        if (!wasDashing && isDashing) {
+          stopSettleTimer = 0;
+        } else if (wasDashing && !isDashing) {
+          landSquashTimer = 0.19;
+          m.onDashLand?.();
+        }
+        if (!wasMoving && m.moving && !isDashing) {
+          runStartTimer = 0.13;
+          stopSettleTimer = 0;
+          lastStepHalf = -1;
+          m.onRunStart?.();
+        } else if (wasMoving && !m.moving && !wasDashing) {
+          stopSettleTimer = 0.16;
+          stopTiltSign = Math.abs(lastMoveX) > 0.1 ? Math.sign(lastMoveX) : 0;
+          m.onRunStop?.();
+        }
+        if (m.moving) lastMoveX = m.moveX;
+        wasMoving = m.moving;
+        wasDashing = isDashing;
+      }
+
+      // Natural Idle Blink Scheduler
+      if (opts.isHeroAtlas) {
+        if (blinkHold > 0) {
+          blinkHold -= cdt;
+          if (blinkHold <= 0 && doubleBlinkQueued) {
+            doubleBlinkQueued = false;
+            blinkCooldown = 0.10;
+          }
         } else {
+          blinkCooldown -= cdt;
+          if (blinkCooldown <= 0) {
+            blinkHold = 0.13;
+            if (!doubleBlinkQueued && Math.random() < 0.24) {
+              doubleBlinkQueued = true;
+            } else {
+              blinkCooldown = 2.6 + Math.random() * 2.4;
+            }
+          }
+        }
+      }
+
+      // 1) Select directional column + expressive action row (Idle / Blink / 4-Frame Sprint / Dash / Skill Cast)
+      if (opts.isHeroAtlas) {
+        const { col, flipX } = pickHeroColumn(a);
+        if (col !== currentCol || flipX !== currentFlipX) {
+          turnPopTimer = 0.095;
+        }
+
+        let row = 0;
+        if (isDashing) {
+          // Row 6: Dedicated Airborne Chibi Airplane-Arms Jet-Dash!
+          row = 6;
+        } else if (skillCastTimer > 0) {
+          // Row 7: Dedicated Heroic Command-Palm Skill-Cast Pose!
+          row = 7;
+        } else if (m.moving) {
+          // Twin-stick smart backpedal detection: reverse run stride when backing away from aim!
+          const moveDot = m.moveX * Math.sin(facingAngle) + m.moveZ * Math.cos(facingAngle);
+          const strideDir = moveDot < -0.25 ? -1 : 1;
+          const stepAdv = Math.max(distMoved * 1.56, cdt * 8.6 * Math.max(0.75, m.speedRatio));
+          strideAccum = (strideAccum + stepAdv * strideDir + 40.0) % 4.0;
+          const runIdx = Math.floor(strideAccum); // 0, 1, 2, 3
+          row = 2 + runIdx; // Rows 2..5!
+
+          // Trigger exact boot-plant squish + footstep dust/audio on stride contact frames (0 & 2)!
+          const halfIdx = runIdx < 2 ? 0 : 1;
+          if (halfIdx !== lastStepHalf && (runIdx === 0 || runIdx === 2)) {
+            lastStepHalf = halfIdx;
+            stepCounter++;
+            footSquishTimer = 0.085;
+            m.onFootstep?.(stepCounter);
+          }
+        } else if (combatFocusTimer > 0) {
+          // Row 7: Determined focused combat expression while firing from stance!
           strideAccum = 0;
-          row = 0; // Crisp standing idle stance!
+          row = 7;
+        } else {
+          // Row 0 (Idle Open) <-> Row 1 (Natural Smiling Eye-Blink)
+          strideAccum = 0;
+          row = blinkHold > 0 ? 1 : 0;
         }
         applyFrameUV(col, row, flipX);
       } else {
         const sx = Math.sin(a);
         const flipX = sx < -0.12 ? true : sx > 0.12 ? false : currentFlipX;
+        if (flipX !== currentFlipX) {
+          turnPopTimer = 0.09;
+        }
         applyFrameUV(0, 0, flipX);
         if (m.moving) {
           strideAccum += cdt * (7.2 + m.speedRatio * 2.2);
         }
       }
 
-      // 2) Refined, grounded organic micro-motion (NO rubbery squash distortion or flat-card tilting!)
+      // 2) Tactile Secondary Motion: Waddle Lean, Hop Arc, Start/Stop Cushion, Dash Swoop, Skill Pop & Hurt Flinch
       let bobY = hoverBase;
       let scaleX = 1.0;
       let scaleY = 1.0;
+      let targetTiltZ = 0;
 
-      if (hoverBase > 0.05) {
-        bobY = hoverBase + Math.sin(clock * 3.4) * 0.15;
-      } else if (opts.isHeroAtlas) {
-        if (m.moving) {
-          // Real 4-frame art already has foot bounce; add only a delicate 0.035m tactile lift!
-          bobY = Math.abs(Math.sin(strideAccum * Math.PI * 0.5)) * 0.035;
-        } else {
-          // Whisper-subtle living breath (1.2%)
-          const breath = Math.sin(clock * 2.6);
-          scaleY = 1.0 + breath * 0.012;
-          scaleX = 1.0 - breath * 0.008;
-        }
-      } else if (m.moving) {
-        // Enemies (single-frame designer-toy sprites): subtle crisp toy-hop gait
-        const hop = Math.abs(Math.sin(strideAccum));
-        bobY = hop * 0.095;
-        scaleY = 0.97 + hop * 0.05;
-        scaleX = 1.03 - hop * 0.04;
-      } else {
-        const breath = Math.sin(clock * 2.5);
-        scaleY = 1.0 + breath * 0.015;
-        scaleX = 1.0 - breath * 0.010;
-      }
-
-      // 3) Independent 360° 3D Weapon Orbiter + Decoupled Recoil Kickback!
+      // Weapon/attack recoil decay
       let recoil = 0;
       if (recoilTimer > 0) {
         recoilTimer = Math.max(0, recoilTimer - cdt);
-        const u = recoilTimer / 0.11;
+        const u = recoilTimer / 0.12;
         recoil = u * u * recoilStrength;
       }
 
-      if (weaponOrbitPivot && weaponRecoilGroup) {
-        weaponOrbitPivot.rotation.y = facingAngle;
-        const floatY = Math.sin(clock * 3.8) * 0.035 + bobY * 0.6;
-        // Keep gun crisply in front of the billboard & along aim ray, clear of chubby skirt/boots!
-        const sideSign = Math.sin(a) < -0.15 ? 1.0 : -1.0;
-        weaponRecoilGroup.position.set(
-          sideSign * 0.18,
-          floatY,
-          0.62 - recoil * 0.14
-        );
-        weaponRecoilGroup.rotation.set(-recoil * 0.18, 0, 0);
+      if (hoverBase > 0.05) {
+        bobY = hoverBase + Math.sin(clock * 3.4) * 0.15;
+        targetTiltZ = m.moving ? -m.moveX * 0.11 : Math.sin(clock * 2.1) * 0.03;
+      } else if (opts.isHeroAtlas) {
+        if (isDashing) {
+          // Dramatic aerodynamic swoop lift + directional speed-stretch!
+          bobY = 0.15;
+          targetTiltZ = -m.moveX * 0.28;
+          scaleX = 1.11;
+          scaleY = 0.90;
+        } else if (skillCastTimer > 0) {
+          // Joyful energetic chibi cast hop arc + anticipation/landing elasticity!
+          const u = 1 - skillCastTimer / Math.max(0.01, skillCastDur);
+          const arc = Math.sin(u * Math.PI);
+          bobY = arc * 0.24;
+          const stretch = Math.sin(u * Math.PI * 2.0) * 0.08;
+          scaleY = 1.0 + stretch;
+          scaleX = 1.0 - stretch * 0.85;
+          targetTiltZ = (currentFlipX ? 1 : -1) * arc * 0.08;
+        } else if (m.moving) {
+          // Rhythmic chibi waddle sway + subtle forward travel lean + synced hop & boot-plant squish!
+          const stridePhase = strideAccum * Math.PI * 0.5;
+          const hopWave = Math.abs(Math.sin(stridePhase));
+          bobY = hopWave * 0.075;
+          const waddleRock = Math.sin(stridePhase) * 0.068;
+          const travelLean = -m.moveX * 0.075;
+          targetTiltZ = waddleRock + travelLean;
+
+          // Subtle airy stretch at hop peak
+          scaleY = 1.0 + hopWave * 0.035;
+          scaleX = 1.0 - hopWave * 0.025;
+        } else {
+          // Cozy living breath + gentle playful idle sway!
+          const breath = Math.sin(clock * 2.7);
+          scaleY = 1.0 + breath * 0.018;
+          scaleX = 1.0 - breath * 0.012;
+          targetTiltZ = Math.sin(clock * 1.65) * 0.022;
+        }
+
+        // Layer elastic micro-impulses cleanly (multiply so they blend naturally!)
+        if (footSquishTimer > 0) {
+          const f = Math.sin((footSquishTimer / 0.085) * Math.PI);
+          scaleX *= 1.0 + f * 0.055;
+          scaleY *= 1.0 - f * 0.050;
+        }
+        if (runStartTimer > 0) {
+          const u = 1 - runStartTimer / 0.13;
+          const burst = Math.sin(u * Math.PI);
+          scaleX *= 1.0 + burst * 0.08;
+          scaleY *= 1.0 - burst * 0.06;
+        }
+        if (stopSettleTimer > 0) {
+          const u = 1 - stopSettleTimer / 0.16;
+          const damped = Math.sin(u * Math.PI * 1.5) * (1 - u);
+          scaleX *= 1.0 + damped * 0.09;
+          scaleY *= 1.0 - damped * 0.08;
+          targetTiltZ += -stopTiltSign * damped * 0.11;
+        }
+        if (landSquashTimer > 0) {
+          const u = 1 - landSquashTimer / 0.19;
+          const rebound = Math.sin(u * Math.PI * 1.6) * (1 - u);
+          scaleX *= 1.0 + rebound * 0.15;
+          scaleY *= 1.0 - rebound * 0.14;
+        }
+        if (turnPopTimer > 0) {
+          const u = 1 - turnPopTimer / 0.095;
+          const squish = Math.sin(u * Math.PI);
+          scaleX *= 1.0 - squish * 0.14;
+          scaleY *= 1.0 + squish * 0.07;
+        }
+        if (recoil > 0.01) {
+          scaleX *= 1.0 + recoil * 0.048;
+          scaleY *= 1.0 - recoil * 0.044;
+          targetTiltZ += Math.sin(a) * recoil * 0.075;
+        }
+        if (hurtTimer > 0) {
+          const u = hurtTimer / 0.24;
+          const flinch = Math.sin(u * Math.PI);
+          scaleX *= 1.0 + flinch * 0.14;
+          scaleY *= 1.0 - flinch * 0.13;
+          targetTiltZ += hurtTiltSign * flinch * 0.28;
+        }
+      } else if (m.moving) {
+        // Enemies (single-frame designer-toy sprites): lively toy-hop gait + waddle lean!
+        const hop = Math.abs(Math.sin(strideAccum));
+        bobY = hop * 0.10;
+        scaleY = 0.96 + hop * 0.06;
+        scaleX = 1.04 - hop * 0.05;
+        targetTiltZ = Math.sin(strideAccum) * 0.085 - m.moveX * 0.06;
+        if (turnPopTimer > 0) {
+          const sq = Math.sin((1 - turnPopTimer / 0.09) * Math.PI);
+          scaleX *= 1.0 - sq * 0.13;
+          scaleY *= 1.0 + sq * 0.06;
+        }
+      } else {
+        const breath = Math.sin(clock * 2.5);
+        scaleY = 1.0 + breath * 0.020;
+        scaleX = 1.0 - breath * 0.014;
+        targetTiltZ = Math.sin(clock * 1.8) * 0.025;
       }
 
-      // Enemies get tiny body recoil kick; hero recoil lives cleanly on her 3D weapon!
-      const spriteKickZ = !opts.enable3DWeaponOrbiter ? -recoil * 0.08 : 0;
+      if (!opts.isHeroAtlas && hurtTimer > 0) {
+        const fl = Math.sin((hurtTimer / 0.22) * Math.PI);
+        scaleX *= 1.0 + fl * 0.14;
+        scaleY *= 1.0 - fl * 0.12;
+        targetTiltZ += hurtTiltSign * fl * 0.24;
+      }
+
+      // Critically smooth tilt damping (zero jarring snapping!)
+      smoothTiltZ += (targetTiltZ - smoothTiltZ) * Math.min(1, cdt * 20);
+
+      // 3) Independent 360° 3D Weapon Orbiter + Swap Spin + Reload Flip + Recoil Kickback!
+      if (weaponOrbitPivot && weaponRecoilGroup) {
+        weaponOrbitPivot.rotation.y = facingAngle;
+        const floatY = Math.sin(clock * 3.8) * 0.038 + bobY * 0.55;
+        const sideSign = Math.sin(a) < -0.15 ? 1.0 : -1.0;
+
+        let wRotX = -recoil * 0.30;
+        let wRotY = 0;
+        let wRotZ = smoothTiltZ * 0.35;
+        let wScale = 1.0;
+        let extraY = 0;
+
+        if (weaponSwapTimer > 0) {
+          const u = 1 - weaponSwapTimer / 0.24;
+          const easeOut = 1 - Math.pow(1 - u, 3);
+          wRotX += (1 - easeOut) * Math.PI * 2.0;
+          wScale = 0.45 + easeOut * 0.55 + Math.sin(u * Math.PI) * 0.18;
+          extraY += Math.sin(u * Math.PI) * 0.16;
+        } else if (m.reloading) {
+          reloadSpinPhase += cdt * 11.5;
+          wRotX += 0.52 + Math.sin(reloadSpinPhase) * 0.22;
+          wRotZ += Math.cos(reloadSpinPhase) * 0.42;
+          extraY += 0.09 + Math.sin(reloadSpinPhase * 2) * 0.03;
+          if (weaponMountHaloMat && weaponMountHalo) {
+            weaponMountHaloMat.color.setHex(0x38bdf8);
+            weaponMountHaloMat.opacity = 0.55 + Math.abs(Math.sin(reloadSpinPhase)) * 0.42;
+            weaponMountHalo.scale.setScalar(1.18 + Math.sin(reloadSpinPhase * 2) * 0.15);
+          }
+        } else {
+          reloadSpinPhase = 0;
+          if (weaponMountHaloMat && weaponMountHalo) {
+            weaponMountHaloMat.color.copy(baseAuraColor);
+            weaponMountHaloMat.opacity = 0.52 + recoil * 0.35;
+            weaponMountHalo.scale.setScalar(1.0 + recoil * 0.22);
+          }
+        }
+
+        if (isDashing) {
+          // Streamline weapon back alongside her aero-dash!
+          wRotX += 0.32;
+          extraY += 0.08;
+        }
+
+        weaponRecoilGroup.position.set(
+          sideSign * 0.18,
+          floatY + extraY,
+          0.62 - recoil * 0.17
+        );
+        weaponRecoilGroup.rotation.set(wRotX, wRotY, wRotZ);
+        weaponRecoilGroup.scale.setScalar(wScale);
+      }
+
+      // Directional hero kickback on shots & hurt shudder
+      const heroRecoilX = opts.isHeroAtlas && recoil > 0.01 ? -Math.sin(a) * recoil * 0.055 : 0;
+      const heroRecoilZ = opts.isHeroAtlas && recoil > 0.01 ? -Math.cos(a) * recoil * 0.055 : 0;
+      const spriteKickZ = !opts.enable3DWeaponOrbiter ? -recoil * 0.11 : heroRecoilZ;
+      const hurtJitterX = flashTimer > 0 ? (Math.random() - 0.5) * 0.085 : 0;
+
       spritePivot.position.set(
-        flashTimer > 0 ? (Math.random() - 0.5) * 0.07 : 0,
+        heroRecoilX + hurtJitterX,
         bobY,
         spriteKickZ
       );
       spritePivot.scale.set(scaleX, scaleY, 1.0);
-      spritePivot.rotation.z = 0;
+      spritePivot.rotation.z = smoothTiltZ;
 
-      const shadowShrink = Math.max(0.76, 1.0 - bobY * 0.35);
+      const shadowShrink = Math.max(0.68, 1.0 - bobY * 0.45);
       contactShadow.scale.set(shadowShrink, 1, shadowShrink);
-      shadowMat.opacity = Math.max(0.48, 0.90 - bobY * 0.4);
+      shadowMat.opacity = Math.max(0.42, 0.90 - bobY * 0.55);
 
       // 4) Calibrated bloom-safe color modulation (hit flash, muzzle warm glint, status tint)
       if (flashTimer > 0) {
@@ -584,17 +840,28 @@ export function createHD2DSpriteRig(
         mat.color.copy(STUDIO_CHILL_TINT);
       } else if (m.burning) {
         mat.color.copy(STUDIO_BURN_TINT);
-      } else if (recoil > 0.25) {
-        // Subtle warm muzzle bounce on firing without blowing out hair!
-        mat.color.copy(STUDIO_NORMAL_TINT).lerp(new THREE.Color("#f5eedc"), recoil * 0.35);
+      } else if (recoil > 0.20) {
+        mat.color.copy(STUDIO_NORMAL_TINT).lerp(new THREE.Color("#f5eedc"), recoil * 0.32);
       } else {
         mat.color.copy(STUDIO_NORMAL_TINT);
       }
     },
 
     triggerAttackKick(strength = 1.0) {
-      recoilTimer = 0.11;
-      recoilStrength = Math.min(1.5, Math.max(0.5, strength));
+      recoilTimer = 0.12;
+      recoilStrength = Math.min(1.5, Math.max(0.55, strength));
+      combatFocusTimer = Math.max(combatFocusTimer, 0.28);
+    },
+
+    triggerSkillCast(durationSec = 0.38) {
+      skillCastDur = Math.max(0.24, durationSec);
+      skillCastTimer = skillCastDur;
+      combatFocusTimer = Math.max(combatFocusTimer, skillCastDur + 0.18);
+    },
+
+    triggerHurt(knockX = 0, _knockZ = 0) {
+      hurtTimer = opts.isHeroAtlas ? 0.24 : 0.22;
+      hurtTiltSign = Math.abs(knockX) > 0.05 ? -Math.sign(knockX) : (Math.random() < 0.5 ? 1 : -1);
     },
 
     flashHit(colorHex = 0xffffff) {
@@ -621,6 +888,7 @@ export function createHD2DSpriteRig(
       mat.needsUpdate = true;
       applyFrameUV(currentCol, currentRow, currentFlipX);
       if (auraHex) {
+        baseAuraColor.set(auraHex);
         if (facingRingMat) facingRingMat.color.set(auraHex);
         if (weaponMountHaloMat) weaponMountHaloMat.color.set(auraHex);
       }
@@ -628,9 +896,14 @@ export function createHD2DSpriteRig(
 
     setWeapon(weaponId: string) {
       if (!arsenal) return;
-      activeWeaponId = arsenal.has(weaponId) ? weaponId : "hornet_smg";
+      const nextId = arsenal.has(weaponId) ? weaponId : "hornet_smg";
+      const changed = nextId !== activeWeaponId;
+      activeWeaponId = nextId;
       for (const [k, v] of arsenal) {
         v.group.visible = k === activeWeaponId;
+      }
+      if (changed) {
+        weaponSwapTimer = 0.24;
       }
     },
 
@@ -653,6 +926,17 @@ export function createHD2DSpriteRig(
       return out;
     },
 
+    getEjectWorldPos(out: THREE.Vector3): THREE.Vector3 {
+      if (weaponRecoilGroup) {
+        root.updateMatrixWorld(true);
+        weaponRecoilGroup.getWorldPosition(out);
+        out.y += 0.06;
+        return out;
+      }
+      out.set(root.position.x, hoverBase + h * 0.36, root.position.z);
+      return out;
+    },
+
     getChestWorldPos(out: THREE.Vector3): THREE.Vector3 {
       out.set(root.position.x, hoverBase + h * 0.48, root.position.z);
       return out;
@@ -660,6 +944,8 @@ export function createHD2DSpriteRig(
 
     createAfterimage(colorHex: string): THREE.Mesh {
       const ghostTex = activeTex.clone();
+      ghostTex.repeat.copy(activeTex.repeat);
+      ghostTex.offset.copy(activeTex.offset);
       ghostTex.needsUpdate = true;
       const ghostMat = new THREE.MeshBasicMaterial({
         map: ghostTex,
@@ -672,8 +958,12 @@ export function createHD2DSpriteRig(
         side: THREE.DoubleSide,
       });
       const ghost = new THREE.Mesh(geo, ghostMat);
-      ghost.position.set(root.position.x, spritePivot.position.y, root.position.z);
-      ghost.rotation.x = STAND_TILT_RAD;
+      ghost.position.set(
+        root.position.x + spritePivot.position.x,
+        spritePivot.position.y,
+        root.position.z + spritePivot.position.z
+      );
+      ghost.rotation.set(STAND_TILT_RAD, 0, spritePivot.rotation.z);
       ghost.scale.copy(spritePivot.scale);
       return ghost;
     },

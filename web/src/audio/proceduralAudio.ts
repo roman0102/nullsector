@@ -187,6 +187,40 @@ export class ProceduralAudioEngine {
     this._noise(t, 0.15, 2200, "highpass", 0.15, this.priorityBus);
   }
 
+  public playFootstep(stepIdx = 0): void {
+    if (this.muted || !this.ctx || !this.duckBus || !this.noiseBuf) return;
+    const t = this.ctx.currentTime;
+    // Soft tactile mini-boot tap on industrial floor (alternating tiny pitch variance)
+    const basePitch = stepIdx % 2 === 0 ? 195 : 225;
+    this._osc("triangle", basePitch, 82, t, 0.032, 0.042, this.duckBus);
+    this._noise(t, 0.024, 1550 + (stepIdx % 2) * 260, "bandpass", 0.032, this.duckBus);
+  }
+
+  public playWeaponSwap(): void {
+    this.unlock();
+    if (!this.ctx || !this.duckBus || !this.noiseBuf) return;
+    const t = this.ctx.currentTime;
+    this._osc("triangle", 520, 880, t, 0.045, 0.08, this.duckBus);
+    this._osc("sine", 1320, 1760, t + 0.035, 0.055, 0.06, this.duckBus);
+    this._noise(t, 0.035, 3400, "highpass", 0.06, this.duckBus);
+  }
+
+  public playReloadStart(): void {
+    this.unlock();
+    if (!this.ctx || !this.duckBus || !this.noiseBuf) return;
+    const t = this.ctx.currentTime;
+    this._osc("triangle", 640, 290, t, 0.06, 0.09, this.duckBus);
+    this._noise(t + 0.02, 0.05, 2600, "bandpass", 0.08, this.duckBus);
+  }
+
+  public playReloadComplete(): void {
+    this.unlock();
+    if (!this.ctx || !this.duckBus) return;
+    const t = this.ctx.currentTime;
+    this._osc("triangle", 620, 1180, t, 0.065, 0.11, this.duckBus);
+    this._osc("sine", 1480, 1860, t + 0.045, 0.08, 0.08, this.duckBus);
+  }
+
   public playSniperLock(): void {
     this.unlock();
     if (!this.ctx || !this.priorityBus) return;
