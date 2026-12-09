@@ -194,6 +194,8 @@ export class NullsectorEngine {
   private muzzleFlashTimer = 0;
   private aimGuideLine: THREE.Line;
   private aimGuideMat: THREE.LineBasicMaterial;
+  private objectiveArrow: THREE.Mesh;
+  private objectiveArrowMat: THREE.MeshBasicMaterial;
   private ambientMotes: THREE.Points;
   private moteOffsets: Float32Array;
 
@@ -244,6 +246,7 @@ export class NullsectorEngine {
   private bossAlive = false;
   private bossDefeated = false;
   private liftUnlocked = false;
+  private lockedLiftToastCd = 0;
   private ramWarningShown = false;
 
   // Score & juice
@@ -422,6 +425,27 @@ export class NullsectorEngine {
     });
     this.aimGuideLine = new THREE.Line(aimGeo, this.aimGuideMat);
     this.scene.add(this.aimGuideLine);
+
+    // 3D floating glowing objective compass chevron orbiting Seinorin (blue -> relay, purple -> boss, green -> B2+ elevator!)
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(0, 0.42);
+    arrowShape.lineTo(-0.26, -0.18);
+    arrowShape.lineTo(0, -0.02);
+    arrowShape.lineTo(0.26, -0.18);
+    arrowShape.closePath();
+    const arrowGeo = new THREE.ShapeGeometry(arrowShape);
+    arrowGeo.rotateX(Math.PI / 2); // Tip points cleanly along +Z!
+    this.objectiveArrowMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.objectiveArrow = new THREE.Mesh(arrowGeo, this.objectiveArrowMat);
+    this.objectiveArrow.position.set(0, 0.12, 1.5);
+    this.scene.add(this.objectiveArrow);
 
     // Soft circular bokeh dust motes (eliminates square white pixel dots on floor!)
     const moteCount = 36;
@@ -1374,22 +1398,71 @@ export class NullsectorEngine {
       );
     }
 
+    const uplinkBeamMat = this.floor.uplinkBeam.material as THREE.MeshBasicMaterial;
+    uplinkBeamMat.color.setHex(this.uplinkDone ? 0x10b981 : 0x38bdf8);
+    uplinkBeamMat.opacity = this.uplinkDone ? 0.05 : 0.14 + Math.sin(performance.now() * 0.005) * 0.04;
+
     const liftMat = this.floor.liftRing.material as THREE.MeshBasicMaterial;
     liftMat.color.setHex(this.liftUnlocked ? 0x34d399 : 0xf59e0b);
     this.floor.liftRing.rotation.z += dt * (this.liftUnlocked ? 1.8 : 0.4);
+    const liftBeamMat = this.floor.liftBeam.material as THREE.MeshBasicMaterial;
+    liftBeamMat.color.setHex(this.liftUnlocked ? 0x34d399 : 0xf59e0b);
+    liftBeamMat.opacity = this.liftUnlocked ? 0.24 + Math.sin(performance.now() * 0.007) * 0.08 : 0.09;
 
-    if (this.liftUnlocked) {
-      const distLift = Math.hypot(
-        this.playerPos.x - this.floor.liftPos.x,
-        this.playerPos.z - this.floor.liftPos.z
+    // 3D Objective Compass Chevron orbiting Seinorin -> always points straight to next objective!
+    let targetX = this.floor.uplinkPos.x;
+    let targetZ = this.floor.uplinkPos.z;
+    let arrowHex = 0x38bdf8; // Sky-blue -> Uplink Relay
+    if (!this.uplinkDone) {
+      targetX = this.floor.uplinkPos.x;
+      targetZ = this.floor.uplinkPos.z;
+      arrowHex = 0x38bdf8;
+    } else if (this.bossAlive && activeBoss) {
+      targetX = activeBoss.x;
+      targetZ = activeBoss.z;
+      arrowHex = 0xc084fc; // Violet -> Sector Boss
+    } else {
+      targetX = this.floor.liftPos.x;
+      targetZ = this.floor.liftPos.z;
+      arrowHex = 0x34d399; // Emerald Green -> B2+ Elevator!
+    }
+    const odx = targetX - this.playerPos.x;
+    const odz = targetZ - this.playerPos.z;
+    const oDist = Math.hypot(odx, odz);
+    if (oDist > 3.2) {
+      const oAng = Math.atan2(odx, odz);
+      const pulseR = 1.48 + Math.sin(performance.now() * 0.008) * 0.14;
+      this.objectiveArrow.visible = true;
+      this.objectiveArrow.position.set(
+        this.playerPos.x + Math.sin(oAng) * pulseR,
+        0.12,
+        this.playerPos.z + Math.cos(oAng) * pulseR
       );
-      if (distLift < 1.9) {
+      this.objectiveArrow.rotation.y = oAng;
+      this.objectiveArrowMat.color.setHex(arrowHex);
+    } else {
+      this.objectiveArrow.visible = false;
+    }
+
+    if (this.lockedLiftToastCd > 0) this.lockedLiftToastCd -= dt;
+    const distLift = Math.hypot(
+      this.playerPos.x - this.floor.liftPos.x,
+      this.playerPos.z - this.floor.liftPos.z
+    );
+    if (this.liftUnlocked) {
+      if (distLift < 2.05) {
         if (this.floorIndex < ZONES.length) {
           this.openImplantShop(true, this.floorIndex + 1);
         } else {
           this.finishRun(true);
         }
       }
+    } else if (distLift < 2.2 && this.lockedLiftToastCd <= 0) {
+      this.lockedLiftToastCd = 3.6;
+      const hint = !this.uplinkDone
+        ? `请先沿蓝色箭头占领中继终端（当前 ${Math.round(this.uplinkProgress)}%）`
+        : `请先击败「${activeBossLabel}」解锁电梯`;
+      this.cb.onAlert("电梯尚未解锁", hint, 2.8);
     }
   }
 
@@ -2879,19 +2952,52 @@ export class NullsectorEngine {
       ctx.strokeRect(rx, rz, r.w * scale, r.d * scale);
     }
 
+    const pulse = (Math.sin(performance.now() * 0.007) + 1) * 0.5;
+    const ux = tx(this.floor.uplinkPos.x);
+    const uz = tz(this.floor.uplinkPos.z);
+    const lx = tx(this.floor.liftPos.x);
+    const lz = tz(this.floor.liftPos.z);
+
+    // Pulsing radar ring around whichever objective is currently active!
+    if (!this.uplinkDone) {
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(ux, uz, 5.5 + pulse * 4.5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (this.liftUnlocked) {
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.9)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(lx, lz, 6.0 + pulse * 5.0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     ctx.fillStyle = this.uplinkDone ? "#34d399" : "#38bdf8";
     ctx.beginPath();
-    ctx.arc(tx(this.floor.uplinkPos.x), tz(this.floor.uplinkPos.z), 3.4, 0, Math.PI * 2);
+    ctx.arc(ux, uz, 3.6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = this.liftUnlocked ? "#34d399" : "#fbbf24";
-    ctx.fillRect(tx(this.floor.liftPos.x) - 3, tz(this.floor.liftPos.z) - 3, 6, 6);
+    ctx.fillRect(lx - 3.5, lz - 3.5, 7, 7);
+
+    // Crisp Chinese mini-labels so player sees Relay & B2+ Elevator at a glance!
+    ctx.font = "bold 9px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = this.uplinkDone ? "#6ee7b7" : "#7dd3fc";
+    ctx.fillText("中继", ux, uz - 6);
+    ctx.fillStyle = this.liftUnlocked ? "#6ee7b7" : "#fde68a";
+    ctx.fillText(this.floorIndex < 4 ? `B${this.floorIndex + 1}电梯` : "撤离", lx, lz - 6);
 
     for (const e of this.enemies) {
       ctx.fillStyle = e.def.isBoss ? "#c084fc" : "#f43f5e";
       ctx.beginPath();
       ctx.arc(tx(e.x), tz(e.z), e.def.isBoss ? 4.4 : 2.1, 0, Math.PI * 2);
       ctx.fill();
+      if (e.def.isBoss) {
+        ctx.fillStyle = "#e9d5ff";
+        ctx.fillText("首领", tx(e.x), tz(e.z) - 6);
+      }
     }
 
     // Player dot + tiny facing direction tick

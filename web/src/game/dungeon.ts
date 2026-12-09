@@ -58,7 +58,9 @@ export interface DungeonFloor {
   uplinkRadius: number;
   liftPos: THREE.Vector3;
   liftRing: THREE.Mesh;
+  liftBeam: THREE.Mesh;
   uplinkRing: THREE.Mesh;
+  uplinkBeam: THREE.Mesh;
   group: THREE.Group;
   resolveCircle(pos: THREE.Vector3, radius: number): boolean;
   pointHitsWall(x: number, z: number, radius?: number): boolean;
@@ -482,7 +484,7 @@ export function buildDungeonFloor(
     }
   }
 
-  // Holographic Uplink Capture Ring (additive glow feeds UnrealBloom!)
+  // Holographic Uplink Capture Ring + Tall Vertical Sky-Blue Beacon Pillar
   const uplinkRadius = uplinkDef.uplinkRadiusM;
   const uplinkRingGeo = new THREE.RingGeometry(uplinkRadius - 0.16, uplinkRadius, 56);
   uplinkRingGeo.rotateX(-Math.PI / 2);
@@ -498,13 +500,28 @@ export function buildDungeonFloor(
   uplinkRing.position.set(uplinkPos.x, 0.04, uplinkPos.z);
   group.add(uplinkRing);
 
-  // Lift Extraction Pad Ring
+  const uplinkBeamMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.14,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const uplinkBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(uplinkRadius * 0.24, uplinkRadius * 0.42, 4.4, 24, 1, true),
+    uplinkBeamMat
+  );
+  uplinkBeam.position.set(uplinkPos.x, 2.2, uplinkPos.z);
+  group.add(uplinkBeam);
+
+  // Lift Extraction Pad Ring + Vertical Elevator Holographic Pillar + Floating Sign
   const liftRingGeo = new THREE.RingGeometry(1.72, 2.08, 40);
   liftRingGeo.rotateX(-Math.PI / 2);
   const liftRingMat = new THREE.MeshBasicMaterial({
     color: 0xf59e0b,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.82,
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
@@ -512,6 +529,58 @@ export function buildDungeonFloor(
   const liftRing = new THREE.Mesh(liftRingGeo, liftRingMat);
   liftRing.position.set(liftPos.x, 0.05, liftPos.z);
   group.add(liftRing);
+
+  const liftBeamMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const liftBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.65, 1.95, 4.6, 28, 1, true),
+    liftBeamMat
+  );
+  liftBeam.position.set(liftPos.x, 2.3, liftPos.z);
+  group.add(liftBeam);
+
+  const makeFloatingLabel = (text: string, sub: string, accent: string, pos: THREE.Vector3) => {
+    const c = document.createElement("canvas");
+    c.width = 384;
+    c.height = 112;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "rgba(10, 16, 28, 0.78)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(8, 8, 368, 96, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 34px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(text, 192, 52);
+    ctx.fillStyle = accent;
+    ctx.font = "600 22px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillText(sub, 192, 86);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    sp.scale.set(2.9, 0.85, 1);
+    sp.position.set(pos.x, 2.9, pos.z);
+    group.add(sp);
+  };
+
+  makeFloatingLabel("中继终端", "站入蓝圈同步至 100%", "#38bdf8", uplinkPos);
+  makeFloatingLabel(
+    zone.floorIndex < 4 ? `前往 B${zone.floorIndex + 1} 层电梯` : "最终撤离电梯",
+    "同步完成后踏入绿圈",
+    "#34d399",
+    liftPos
+  );
 
   const resolveCircle = (pos: THREE.Vector3, radius: number): boolean => {
     let hitWall = false;
@@ -571,7 +640,9 @@ export function buildDungeonFloor(
     uplinkRadius,
     liftPos,
     liftRing,
+    liftBeam,
     uplinkRing,
+    uplinkBeam,
     group,
     resolveCircle,
     pointHitsWall,
