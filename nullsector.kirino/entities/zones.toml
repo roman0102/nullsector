@@ -1,0 +1,97 @@
+# Four distinct 90s cyberpunk OVA sectors + dungeon cover/objective props
+# Each zone binds its concept painting, 2 blended floors, 2 blended walls, and signage decal.
+
+[[zone]]
+id = "zone_transit"
+name = "B1 · Rivergate Transit"
+floor_index = 1
+ambient_hex = "#1b2c2e"
+accent_hex = "#34d399"
+fog_hex = "#0b1315"
+bgm_bpm = 112
+concept_asset_id = "concept_zone_transit"
+floor_a_asset_id = "tex_transit_floor_a"
+floor_b_asset_id = "tex_transit_floor_b"
+wall_a_asset_id = "tex_transit_wall_a"
+wall_b_asset_id = "tex_transit_wall_b"
+sign_asset_id = "decal_sign_transit"
+
+[[zone]]
+id = "zone_market"
+name = "B2 · Drowned Market"
+floor_index = 2
+ambient_hex = "#242620"
+accent_hex = "#f59e0b"
+fog_hex = "#11120e"
+bgm_bpm = 118
+concept_asset_id = "concept_zone_market"
+floor_a_asset_id = "tex_market_floor_a"
+floor_b_asset_id = "tex_market_floor_b"
+wall_a_asset_id = "tex_market_wall_a"
+wall_b_asset_id = "tex_market_wall_b"
+sign_asset_id = "decal_sign_market"
+
+[[zone]]
+id = "zone_hydroponics"
+name = "B3 · Hydroponic Vault"
+floor_index = 3
+ambient_hex = "#182822"
+accent_hex = "#d946ef"
+fog_hex = "#0c1411"
+bgm_bpm = 124
+concept_asset_id = "concept_zone_hydroponics"
+floor_a_asset_id = "tex_hydro_floor_a"
+floor_b_asset_id = "tex_hydro_floor_b"
+wall_a_asset_id = "tex_hydro_wall_a"
+wall_b_asset_id = "tex_hydro_wall_b"
+sign_asset_id = "decal_sign_hydro"
+
+[[zone]]
+id = "zone_core"
+name = "B4 · The Hollow Core"
+floor_index = 4
+ambient_hex = "#161d29"
+accent_hex = "#38bdf8"
+fog_hex = "#080b12"
+bgm_bpm = 132
+concept_asset_id = "concept_zone_core"
+floor_a_asset_id = "tex_core_floor_a"
+floor_b_asset_id = "tex_core_floor_b"
+wall_a_asset_id = "tex_core_wall_a"
+wall_b_asset_id = "tex_core_wall_b"
+sign_asset_id = "decal_sign_core"
+
+[[prop]]
+id = "prop_crate_military"
+name = "Military Supply Crate"
+destructible = false
+blocks_bullets = true
+collision_radius = 0.65
+asset_id = "mesh_prop_crate"
+
+[[prop]]
+id = "prop_uplink_terminal"
+name = "Uplink Relay Terminal"
+destructible = false
+blocks_bullets = true
+uplink_radius_m = 4.6
+collision_radius = 0.55
+asset_id = "mesh_prop_uplink"
+
+[[prop]]
+id = "prop_hazard_barrel"
+name = "Pressurized Fuel Barrel"
+destructible = true
+hp = 35
+explosion_damage = 140
+explosion_radius_m = 3.6
+collision_radius = 0.36
+asset_id = "mesh_prop_barrel"
+
+[[prop]]
+id = "prop_hydro_vat"
+name = "Hydroponic Bio-Vat"
+destructible = false
+blocks_bullets = true
+collision_radius = 0.62
+asset_id = "mesh_prop_hydro_vat"

@@ -1,0 +1,104 @@
+[[weapon]]
+id = "hornet_smg"
+name = "HRN-09 Hornet"
+slot = 1
+tier = 1
+element = "kinetic"
+fire_mode = "rapid_fire"
+damage = 14
+fire_rate = 9.5
+pellets = 1
+spread_deg = 4.5
+mag_size = 36
+reload_sec = 1.15
+projectile_speed = 28.0
+projectile_color = "#fde047"
+icon_asset_id = "icon_weapon_hornet"
+
+[[weapon]]
+id = "kestrel_rifle"
+name = "KST-44 Kestrel"
+slot = 2
+tier = 2
+element = "arc"
+fire_mode = "burst_spread"
+damage = 24
+fire_rate = 4.8
+pellets = 2
+spread_deg = 8.0
+mag_size = 24
+reload_sec = 1.45
+projectile_speed = 32.0
+projectile_color = "#38bdf8"
+icon_asset_id = "icon_weapon_kestrel"
+
+[[weapon]]
+id = "breaker_shotgun"
+name = "BRK-12 Breaker"
+slot = 3
+tier = 2
+element = "blaze"
+fire_mode = "spread_shot"
+damage = 18
+fire_rate = 1.7
+pellets = 7
+spread_deg = 22.0
+mag_size = 8
+reload_sec = 1.75
+projectile_speed = 24.0
+projectile_color = "#fb923c"
+icon_asset_id = "icon_weapon_breaker"
+
+[[weapon]]
+id = "lance_railgun"
+name = "LNC-X Lance"
+slot = 4
+tier = 3
+element = "arc"
+fire_mode = "piercing_rail"
+damage = 155
+fire_rate = 0.85
+pellets = 1
+spread_deg = 0.2
+mag_size = 4
+reload_sec = 2.1
+projectile_speed = 64.0
+projectile_color = "#a855f7"
+icon_asset_id = "icon_weapon_lance"
+
+[[weapon]]
+id = "cryo_smg"
+name = "VPR-7 Frostbite"
+slot = 5
+tier = 2
+element = "cryo"
+fire_mode = "rapid_freeze"
+damage = 17
+fire_rate = 8.2
+pellets = 1
+spread_deg = 3.8
+mag_size = 32
+reload_sec = 1.25
+projectile_speed = 31.0
+projectile_color = "#67e8f9"
+slow_pct = 0.42
+icon_asset_id = "icon_weapon_frostbite"
+
+[[weapon]]
+id = "nova_launcher"
+name = "NVA-04 Hellion"
+slot = 6
+tier = 3
+element = "blaze"
+fire_mode = "plasma_mortar"
+damage = 115
+fire_rate = 1.25
+pellets = 1
+spread_deg = 1.5
+mag_size = 6
+reload_sec = 2.0
+projectile_speed = 21.0
+projectile_color = "#f97316"
+splash_radius_m = 3.4
+icon_asset_id = "icon_weapon_hellion"
+

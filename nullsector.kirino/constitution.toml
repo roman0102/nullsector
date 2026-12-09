@@ -1,0 +1,58 @@
+# NULLSECTOR — Combat & Roguelite Economy Constitution
+# Verified deterministically in <10ms by Kirino Go (E01 / E02 / E03)
+
+[elements]
+types = ["kinetic", "arc", "blaze", "cryo"]
+
+[[elements.relations]]
+attacker = "arc"
+defender = "cryo"
+multiplier = 1.45
+priority = 1
+
+[[elements.relations]]
+attacker = "blaze"
+defender = "cryo"
+multiplier = 1.5
+priority = 2
+
+[[elements.relations]]
+attacker = "cryo"
+defender = "blaze"
+multiplier = 1.3
+priority = 3
+
+[[elements.relations]]
+attacker = "arc"
+defender = "kinetic"
+multiplier = 1.25
+priority = 4
+
+[formulas]
+# Enemy HP scaling across B1..B8 floors
+floor_hp_mult = "1.0 + (floor_tier - 1) * 0.24 + (floor_tier - 1)^1.35 * 0.08"
+# Weapon theoretical burst DPS budget (damage * fire_rate * pellets)
+weapon_dps_budget = "180 + tier * 55"
+# Enemy effective power score
+enemy_threat_budget = "45 + floor_tier * 38 + is_boss * 260"
+
+[[invariants]]
+id = "weapon_dps_within_budget"
+scope = "entity.weapon"
+expr = "damage * fire_rate * pellets <= weapon_dps_budget * 1.15"
+severity = "error"
+message = "武器理论 DPS 超出同阶预算上限 15%"
+
+[[invariants]]
+id = "enemy_hp_positive"
+scope = "entity.unit"
+expr = "base_hp >= 25"
+severity = "error"
+message = "单位基础生命值不得低于 25"
+
+[[invariants]]
+id = "no_infinite_overdrive_loop"
+scope = "mechanics"
+check = "egglog.acyclic_positive_gain"
+resources = ["energy", "hp", "scrap", "overdrive_charge"]
+severity = "error"

@@ -1,0 +1,9 @@
+genre = "action_roguelike"
+reference_games = ["Hollowcore", "Ghost in the Shell (1995 OVA)", "Akira", "Enter the Gungeon"]
+camera_style = "isometric_tactics"
+character_style = "stylized_3d_model"
+combat_loop = "realtime_action"
+map_scope = "connected_zones"
+engine_target = "typescript"
+engine_project_path = "../web"
+art_notes = "1990s Japanese cyberpunk anime OVA aesthetic: 2-tone flat cel-shaded 3D Blender characters with crisp black ink outlines layered over atmospheric hand-painted industrial concrete, oxidized copper pipes, fluorescent hydroponic bays, and dual-texture noise-blended floors. Dark teal shadows (#121d20), dirty concrete (#3b4544), rusted copper (#7a4229), hazard amber (#e8a328), acid magenta (#d946ef), and crisp CRT emerald (#34d399)."

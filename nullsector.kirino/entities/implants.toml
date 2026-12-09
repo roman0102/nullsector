@@ -1,0 +1,64 @@
+[[implant]]
+id = "mod_spread_rounds"
+name = "Spread Matrix"
+slot = "weapon_mod"
+element = "kinetic"
+extra_pellets = 2
+spread_bonus_deg = 6.0
+damage_mult = 0.88
+scrap_cost = 90
+icon_asset_id = "icon_mod_spread"
+
+[[implant]]
+id = "mod_blaze_rounds"
+name = "Blaze Rounds"
+slot = "weapon_mod"
+element = "blaze"
+burn_dps = 24
+burn_duration_sec = 3.0
+damage_mult = 1.08
+scrap_cost = 120
+icon_asset_id = "icon_mod_blaze"
+
+[[implant]]
+id = "mod_salt_rounds"
+name = "Salt Armor-Pierce"
+slot = "weapon_mod"
+element = "arc"
+armor_pen = 0.35
+pierce_count = 1
+damage_mult = 1.12
+scrap_cost = 135
+icon_asset_id = "icon_mod_salt"
+
+[[implant]]
+id = "mod_capacitor_bank"
+name = "Capacitor Bank"
+slot = "cyber_implant"
+element = "arc"
+max_energy_bonus = 35
+cooldown_mult = 0.88
+scrap_cost = 140
+icon_asset_id = "icon_mod_capacitor"
+
+[[implant]]
+id = "mod_cryo_core"
+name = "Cryo Stabilizer"
+slot = "weapon_mod"
+element = "cryo"
+slow_pct = 0.35
+slow_duration_sec = 2.6
+damage_mult = 1.06
+scrap_cost = 115
+icon_asset_id = "icon_mod_cryo"
+
+[[implant]]
+id = "mod_vamp_siphon"
+name = "Nano-Leech Matrix"
+slot = "cyber_implant"
+element = "blaze"
+kill_heal_hp = 4
+move_speed_mult = 1.15
+scrap_cost = 150
+icon_asset_id = "icon_mod_vamp"
+

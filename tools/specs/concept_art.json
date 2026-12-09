@@ -1,0 +1,39 @@
+{
+  "stage": "concept_art",
+  "default_model": "gpt-image-2.6-sunburst",
+  "default_quality": "high",
+  "jobs": [
+    {
+      "id": "concept_zone_transit",
+      "out": "art/concepts/01_zone_transit.png",
+      "size": "1536x1024",
+      "target_px": [1536, 1024],
+      "background": "opaque",
+      "prompt": "1990s Japanese cyberpunk anime OVA background painting in the hand-painted gouache and crisp ink style of Ghost in the Shell (1995) and Akira. Subterranean concrete transit station 'RIVERGATE B1', wet slate floor tiles, oxidized copper pipes along brutalist walls, flickering emerald and pale cyan fluorescent ceiling lights, faded amber hazard stripes, moody deep teal shadows, subtle analog cel film grain, atmospheric mist, wide architectural shot, zero characters."
+    },
+    {
+      "id": "concept_zone_market",
+      "out": "art/concepts/02_zone_market.png",
+      "size": "1536x1024",
+      "target_px": [1536, 1024],
+      "background": "opaque",
+      "prompt": "1990s Japanese cyberpunk anime OVA background painting in hand-painted gouache and fine ink linework. Flooded subterranean commercial arcade 'DROWNED MARKET B2', shallow dark water puddles reflecting weathered neon signs over cracked terracotta and mossy stone tiles, rusted corrugated metal shutters, tangled black cables overhead, warm amber and teal glow in gritty olive-charcoal shadows, analog anime film texture, zero characters."
+    },
+    {
+      "id": "concept_zone_hydroponics",
+      "out": "art/concepts/03_zone_hydroponics.png",
+      "size": "1536x1024",
+      "target_px": [1536, 1024],
+      "background": "opaque",
+      "prompt": "1990s Japanese cyberpunk anime OVA background painting in hand-painted cel-background style. Abandoned subterranean industrial hydroponics bay 'HYDROPONIC VAULT B3', towering glowing emerald-green glass nutrient tanks, stacked botanical racks bathed in magenta-pink UV grow lights, rusted steel grated catwalks, dripping pipes and humid haze, dark teal-green shadows, fine architectural ink linework, zero characters."
+    },
+    {
+      "id": "concept_zone_core",
+      "out": "art/concepts/04_zone_core.png",
+      "size": "1536x1024",
+      "target_px": [1536, 1024],
+      "background": "opaque",
+      "prompt": "1990s Japanese cyberpunk anime OVA background painting in hand-painted gouache and architectural ink style. Colossal subterranean mainframe reactor hall 'THE HOLLOW CORE B4', towering ribbed industrial core cylinder laced with glowing ice-blue and violet optical conduits, heavy brutalist dark steel catwalks, amber caution beacons, rising coolant steam, deep midnight-slate shadows, zero characters."
+    }
+  ]
+}

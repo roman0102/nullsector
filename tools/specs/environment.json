@@ -1,0 +1,207 @@
+{
+  "stage": "environment",
+  "default_model": "gpt-image-2.6-sunburst",
+  "default_quality": "high",
+  "jobs": [
+    {
+      "id": "tex_transit_floor_a",
+      "out": "art/tex/transit/floor_a.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/01_zone_transit.png"],
+      "prompt": "Using the reference painting ONLY as the color palette, brush texture, and 1990s Japanese anime OVA hand-painted gouache style guide: paint a flat 90-degree top-down orthographic seamless tileable game floor texture (no perspective, even lighting, edge-to-edge repeat) of weathered gray-teal subterranean transit station concrete square tiles with fine ink grout lines, subtle scuff marks, and faint dust."
+    },
+    {
+      "id": "tex_transit_floor_b",
+      "out": "art/tex/transit/floor_b.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/01_zone_transit.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s Japanese anime OVA hand-painted gouache style guide: paint a flat 90-degree top-down orthographic seamless tileable game floor texture (no perspective, uniform lighting) of dark damp oil-stained concrete and cracked drainage grating with shallow dark teal rainwater sheen and rust flecks, designed to noise-blend over station tiles."
+    },
+    {
+      "id": "tex_transit_wall_a",
+      "out": "art/tex/transit/wall_a.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/01_zone_transit.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted background style guide: paint a flat front-facing orthographic seamless tileable wall texture (no perspective) of brutalist poured concrete panels with bolt seams, faint horizontal teal painted stripe, water streaks, and fine dark ink linework."
+    },
+    {
+      "id": "tex_transit_wall_b",
+      "out": "art/tex/transit/wall_b.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/01_zone_transit.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted background style guide: paint a flat front-facing orthographic seamless tileable wall texture (no perspective) of industrial subway bulkhead concrete with oxidized copper pipes, rusted service hatch plates, grime streaks, and weathered amber caution trim."
+    },
+    {
+      "id": "tex_market_floor_a",
+      "out": "art/tex/market/floor_a.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/02_zone_market.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted gouache style guide: paint a flat 90-degree top-down orthographic seamless tileable game floor texture (no perspective, even lighting) of worn subterranean market interlocking terracotta-brown and damp olive slate paving bricks with ink-lined crevices."
+    },
+    {
+      "id": "tex_market_floor_b",
+      "out": "art/tex/market/floor_b.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/02_zone_market.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted gouache style guide: paint a flat 90-degree top-down orthographic seamless tileable game floor texture (no perspective, uniform lighting) of dark mossy flooded stone slabs with shallow greenish-teal rainwater slicks and sediment, designed to noise-blend over market bricks."
+    },
+    {
+      "id": "tex_market_wall_a",
+      "out": "art/tex/market/wall_a.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/02_zone_market.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted background style guide: paint a flat front-facing orthographic seamless tileable wall texture of damp green-gray ceramic subway tiles with cracked plaster patches, grime stains, and delicate ink linework."
+    },
+    {
+      "id": "tex_market_wall_b",
+      "out": "art/tex/market/wall_b.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/02_zone_market.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted background style guide: paint a flat front-facing orthographic seamless tileable wall texture of weathered red-brown brick and rusted roll-down market steel shutters with faded graffiti scratches."
+    },
+    {
+      "id": "tex_hydro_floor_a",
+      "out": "art/tex/hydro/floor_a.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/03_zone_hydroponics.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted gouache style guide: paint a flat 90-degree top-down orthographic seamless tileable game floor texture (no perspective, uniform lighting) of heavy industrial rusted steel drainage grating over dark damp concrete channels with olive-rust patina and crisp ink lines."
+    },
+    {
+      "id": "tex_hydro_floor_b",
+      "out": "art/tex/hydro/floor_b.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/03_zone_hydroponics.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted gouache style guide: paint a flat 90-degree top-down orthographic seamless tileable game floor texture (no perspective, uniform lighting) of wet mossy concrete and spilled emerald-green hydroponic algae residue with damp reflections, designed to noise-blend over steel grates."
+    },
+    {
+      "id": "tex_hydro_wall_a",
+      "out": "art/tex/hydro/wall_a.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/03_zone_hydroponics.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted background style guide: paint a flat front-facing orthographic seamless tileable wall texture of stained ivory-gray lab concrete wall panels with vertical rust drips, water pipes, and subtle green moss along seams."
+    },
+    {
+      "id": "tex_hydro_wall_b",
+      "out": "art/tex/hydro/wall_b.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/03_zone_hydroponics.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted background style guide: paint a flat front-facing orthographic seamless tileable wall texture of recessed glass hydroponic nutrient tubes glowing soft emerald-green framed by corroded dark steel struts and cables."
+    },
+    {
+      "id": "tex_core_floor_a",
+      "out": "art/tex/core/floor_a.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/04_zone_core.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted gouache style guide: paint a flat 90-degree top-down orthographic seamless tileable game floor texture (no perspective, uniform lighting) of heavy dark gunmetal-slate hexagonal and rectangular mainframe reactor deck plates with recessed bolts and crisp ink panel seams."
+    },
+    {
+      "id": "tex_core_floor_b",
+      "out": "art/tex/core/floor_b.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/04_zone_core.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted gouache style guide: paint a flat 90-degree top-down orthographic seamless tileable game floor texture (no perspective, uniform lighting) of recessed dark steel cable trenches carrying thick braided black and faintly glowing cyan-blue power conduits beneath dirty mesh grates."
+    },
+    {
+      "id": "tex_core_wall_a",
+      "out": "art/tex/core/wall_a.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/04_zone_core.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted background style guide: paint a flat front-facing orthographic seamless tileable wall texture of monolithic dark blue-steel server racks and brutalist armor bulkhead bays with tiny blinking cyan and amber indicator LEDs."
+    },
+    {
+      "id": "tex_core_wall_b",
+      "out": "art/tex/core/wall_b.png",
+      "size": "1024x1024",
+      "target_px": [512, 512],
+      "seamless": true,
+      "background": "opaque",
+      "refs": ["art/concepts/04_zone_core.png"],
+      "prompt": "Using the reference painting ONLY as the color palette and 1990s anime OVA hand-painted background style guide: paint a flat front-facing orthographic seamless tileable wall texture of thick vertical dark reactor coolant manifolds, brass pressure valves, and subtle violet optical fiber channels."
+    },
+    {
+      "id": "decal_sign_transit",
+      "out": "art/signs/sign_transit.png",
+      "size": "1536x1024",
+      "target_px": [512, 256],
+      "crop_ratio": "2:1",
+      "background": "transparent",
+      "refs": ["art/concepts/01_zone_transit.png"],
+      "prompt": "Using the reference painting's 1990s Japanese cyberpunk anime OVA art style and color palette: paint a weathered horizontal rectangular riveted industrial metal wall sign isolated on a clean transparent background. Bold distressed stencil typography reading 'SECTOR B1 · EXIT ->' in faded cream and emerald green with chipped rust edges and corner bolts."
+    },
+    {
+      "id": "decal_sign_market",
+      "out": "art/signs/sign_market.png",
+      "size": "1536x1024",
+      "target_px": [512, 256],
+      "crop_ratio": "2:1",
+      "background": "transparent",
+      "refs": ["art/concepts/02_zone_market.png"],
+      "prompt": "Using the reference painting's 1990s Japanese cyberpunk anime OVA art style and color palette: paint a weathered horizontal rectangular cyberpunk market metal sign isolated on a clean transparent background. Glowing amber and teal distressed signage reading 'B2 MARKET · BIO-PARTS' with rusted frame and fine anime ink details."
+    },
+    {
+      "id": "decal_sign_hydro",
+      "out": "art/signs/sign_hydro.png",
+      "size": "1536x1024",
+      "target_px": [512, 256],
+      "crop_ratio": "2:1",
+      "background": "transparent",
+      "refs": ["art/concepts/03_zone_hydroponics.png"],
+      "prompt": "Using the reference painting's 1990s Japanese cyberpunk anime OVA art style and color palette: paint a weathered horizontal rectangular industrial hazard metal plaque isolated on a clean transparent background. Distressed yellow-and-black painted sign reading 'NUTRIENT LINE 06 · DO NOT DRINK' with chipped paint, rust corners, and ink linework."
+    },
+    {
+      "id": "decal_sign_core",
+      "out": "art/signs/sign_core.png",
+      "size": "1536x1024",
+      "target_px": [512, 256],
+      "crop_ratio": "2:1",
+      "background": "transparent",
+      "refs": ["art/concepts/04_zone_core.png"],
+      "prompt": "Using the reference painting's 1990s Japanese cyberpunk anime OVA art style and color palette: paint a weathered horizontal rectangular heavy bulkhead warning plate isolated on a clean transparent background. High-contrast crimson, ice-blue, and white stencil lettering reading 'CORE B4 · HIGH VOLTAGE' with scratched steel rivets."
+    }
+  ]
+}

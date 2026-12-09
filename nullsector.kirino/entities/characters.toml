@@ -1,0 +1,11 @@
+# Radio Comms & Narrative Character Cards
+# Keeps E05 Dialogue Speaker <-> Character Card coverage 100% PASS.
+
+[[character]]
+id = "operator"
+name = "Tactical Radio Operator"
+role = "handler"
+faction = "NULLSECTOR Ops"
+callsign = "OPERATOR"
+portrait_asset_id = "portrait_operator"
+description = "Remote tactical handler guiding Seinorin (Unit-07) through sectors B1-B4."

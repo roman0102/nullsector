@@ -1,0 +1,320 @@
+# NULLSECTOR — E06 3D Asset Registry (Blender Procedural Rig Pipeline -> GLB 2.0)
+# All characters include articulated joint hierarchies, Empty sockets, UVs, and glTF NLA animation clips.
+
+[[asset]]
+id = "mesh_hero_rin"
+name = "Rin (Protagonist 3D Rig)"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_hero_rin.glb"
+source_blend = "models/src/mesh_hero_rin.blend"
+entity_ref = "unit.hero_rin"
+license = "CC0-1.0"
+tags = ["character", "player", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 4500
+max_materials = 6
+max_file_kb = 512
+max_bounds_m = [1.5, 2.1, 1.5]
+required_sockets = ["socket_muzzle", "socket_chest", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_enemy_warden"
+name = "Warden Security Android 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_enemy_warden.glb"
+source_blend = "models/src/mesh_enemy_warden.blend"
+entity_ref = "unit.enemy_warden"
+license = "CC0-1.0"
+tags = ["enemy", "humanoid", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 4500
+max_materials = 6
+max_file_kb = 512
+max_bounds_m = [1.5, 2.2, 1.5]
+required_sockets = ["socket_muzzle", "socket_chest", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_enemy_skitter"
+name = "Skitter 6-Legged Crawler 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_enemy_skitter.glb"
+source_blend = "models/src/mesh_enemy_skitter.blend"
+entity_ref = "unit.enemy_skitter"
+license = "CC0-1.0"
+tags = ["enemy", "spider", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 4000
+max_materials = 5
+max_file_kb = 450
+max_bounds_m = [1.6, 1.2, 1.6]
+required_sockets = ["socket_muzzle", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_enemy_kite"
+name = "Kite Recon Drone 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_enemy_kite.glb"
+source_blend = "models/src/mesh_enemy_kite.blend"
+entity_ref = "unit.enemy_kite"
+license = "CC0-1.0"
+tags = ["enemy", "drone", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 4000
+max_materials = 5
+max_file_kb = 450
+max_bounds_m = [1.5, 2.2, 1.5]
+required_sockets = ["socket_muzzle", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_enemy_ox_mech"
+name = "OX-44 Industrial Loader Mech 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_enemy_ox_mech.glb"
+source_blend = "models/src/mesh_enemy_ox_mech.blend"
+entity_ref = "unit.enemy_ox_mech"
+license = "CC0-1.0"
+tags = ["enemy", "mech", "heavy", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 5500
+max_materials = 6
+max_file_kb = 600
+max_bounds_m = [2.4, 2.7, 2.2]
+required_sockets = ["socket_muzzle", "socket_chest", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_enemy_ram"
+name = "Champion Ram Charger 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_enemy_ram.glb"
+source_blend = "models/src/mesh_enemy_ram.blend"
+entity_ref = "unit.enemy_ram"
+license = "CC0-1.0"
+tags = ["enemy", "elite", "vehicle", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 5000
+max_materials = 6
+max_file_kb = 550
+max_bounds_m = [2.2, 1.8, 2.4]
+required_sockets = ["socket_muzzle", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_enemy_hollow_blade"
+name = "Hollow Doll Blade Android 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_enemy_hollow_blade.glb"
+source_blend = "models/src/mesh_enemy_hollow_blade.blend"
+entity_ref = "unit.enemy_hollow_blade"
+license = "CC0-1.0"
+tags = ["enemy", "melee", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 4500
+max_materials = 5
+max_file_kb = 512
+max_bounds_m = [1.8, 2.1, 1.8]
+required_sockets = ["socket_muzzle", "socket_chest", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_boss_matriarch"
+name = "THE MATRIARCH Sector Boss 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_boss_matriarch.glb"
+source_blend = "models/src/mesh_boss_matriarch.blend"
+entity_ref = "unit.boss_matriarch"
+license = "CC0-1.0"
+tags = ["boss", "cel-anime", "six-arms", "blender-rig"]
+
+[asset.budget]
+max_triangles = 8500
+max_materials = 6
+max_file_kb = 850
+max_bounds_m = [4.2, 4.2, 3.0]
+required_sockets = ["socket_muzzle", "socket_core", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_prop_crate"
+name = "Military Supply Crate 3D"
+asset_kind = "3d"
+category = "prop"
+path = "models/mesh_prop_crate.glb"
+source_blend = "models/src/mesh_prop_crate.blend"
+entity_ref = "prop.prop_crate_military"
+license = "CC0-1.0"
+tags = ["prop", "cover", "cel-anime"]
+
+[asset.budget]
+max_triangles = 1800
+max_materials = 4
+max_file_kb = 256
+max_bounds_m = [1.8, 1.6, 1.8]
+required_sockets = ["socket_root"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_prop_uplink"
+name = "Uplink Relay Terminal 3D"
+asset_kind = "3d"
+category = "prop"
+path = "models/mesh_prop_uplink.glb"
+source_blend = "models/src/mesh_prop_uplink.blend"
+entity_ref = "prop.prop_uplink_terminal"
+license = "CC0-1.0"
+tags = ["prop", "objective", "cel-anime"]
+
+[asset.budget]
+max_triangles = 2400
+max_materials = 5
+max_file_kb = 300
+max_bounds_m = [1.6, 2.2, 1.6]
+required_sockets = ["socket_root", "socket_beacon"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_prop_barrel"
+name = "Pressurized Fuel Barrel 3D"
+asset_kind = "3d"
+category = "prop"
+path = "models/mesh_prop_barrel.glb"
+source_blend = "models/src/mesh_prop_barrel.blend"
+entity_ref = "prop.prop_hazard_barrel"
+license = "CC0-1.0"
+tags = ["prop", "explosive", "cel-anime"]
+
+[asset.budget]
+max_triangles = 1600
+max_materials = 4
+max_file_kb = 220
+max_bounds_m = [1.0, 1.4, 1.0]
+required_sockets = ["socket_root", "socket_vfx_top"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_prop_hydro_vat"
+name = "Hydroponic Bio-Vat 3D"
+asset_kind = "3d"
+category = "prop"
+path = "models/mesh_prop_hydro_vat.glb"
+source_blend = "models/src/mesh_prop_hydro_vat.blend"
+entity_ref = "prop.prop_hydro_vat"
+license = "CC0-1.0"
+tags = ["prop", "hydroponics", "cover", "cel-anime"]
+
+[asset.budget]
+max_triangles = 2400
+max_materials = 5
+max_file_kb = 300
+max_bounds_m = [1.6, 2.6, 1.6]
+required_sockets = ["socket_root"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_enemy_sniper"
+name = "Specter Rail-Sniper 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_enemy_sniper.glb"
+source_blend = "models/src/mesh_enemy_sniper.blend"
+entity_ref = "unit.enemy_sniper"
+license = "CC0-1.0"
+tags = ["enemy", "sniper", "arc", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 3600
+max_materials = 6
+max_file_kb = 400
+max_bounds_m = [1.6, 2.2, 2.0]
+required_sockets = ["socket_muzzle", "socket_chest", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_enemy_pyro"
+name = "Cinder Flame-Trooper 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_enemy_pyro.glb"
+source_blend = "models/src/mesh_enemy_pyro.blend"
+entity_ref = "unit.enemy_pyro"
+license = "CC0-1.0"
+tags = ["enemy", "pyro", "blaze", "heavy", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 3600
+max_materials = 6
+max_file_kb = 400
+max_bounds_m = [1.8, 2.2, 1.8]
+required_sockets = ["socket_muzzle", "socket_chest", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_boss_kurogane"
+name = "KUROGANE Market Shogun Mid-Boss 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_boss_kurogane.glb"
+source_blend = "models/src/mesh_boss_kurogane.blend"
+entity_ref = "unit.boss_kurogane"
+license = "CC0-1.0"
+tags = ["midboss", "shogun", "cryo", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 6000
+max_materials = 6
+max_file_kb = 600
+max_bounds_m = [2.6, 3.0, 2.8]
+required_sockets = ["socket_muzzle", "socket_core", "socket_laser_L", "socket_laser_R", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+[[asset]]
+id = "mesh_boss_vermilion"
+name = "VERMILION Bio-Hydra Mech Mid-Boss 3D"
+asset_kind = "3d"
+category = "character"
+path = "models/mesh_boss_vermilion.glb"
+source_blend = "models/src/mesh_boss_vermilion.blend"
+entity_ref = "unit.boss_vermilion"
+license = "CC0-1.0"
+tags = ["midboss", "mech", "blaze", "quadruped", "cel-anime", "blender-rig"]
+
+[asset.budget]
+max_triangles = 6000
+max_materials = 6
+max_file_kb = 600
+max_bounds_m = [3.4, 3.2, 3.2]
+required_sockets = ["socket_muzzle", "socket_core", "socket_laser_L", "socket_laser_R", "socket_vfx_feet"]
+required_animations = ["idle", "run", "attack"]
+require_uvs = true
+
+

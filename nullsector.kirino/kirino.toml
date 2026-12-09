@@ -1,0 +1,9 @@
+[project]
+name = "nullsector"
+schema_version = "0.1"
+
+[export.typescript]
+out_dir = "../web/src/kirino"
+
+[export.json]
+out_dir = "./dist/json"

@@ -1,0 +1,73 @@
+{
+  "stage": "ui_icons",
+  "default_model": "gpt-image-2.6-sunburst",
+  "default_quality": "high",
+  "jobs": [
+    {
+      "id": "portrait_hero_rin",
+      "out": "art/ui/portrait_hero_rin.png",
+      "size": "1024x1536",
+      "target_px": [512, 640],
+      "crop_ratio": "4:5",
+      "background": "transparent",
+      "refs": ["assets/refs/seinorin-avatar.png", "art/concepts/01_zone_transit.png"],
+      "prompt": "Using the first reference image strictly for the character's exact likeness, hairstyle, accessories, and outfit, and using the second reference image only for moody 1990s Japanese cyberpunk anime OVA color grading and emerald-teal rim lighting: draw a crisp hand-inked 1990s anime cel-shaded game HUD bust portrait of this exact character 'Seinorin' isolated on a clean transparent background. Preserve every signature detail faithfully: fluffy chin-length silver-white bob hair fading to soft lavender-violet at the tips, the prominent curved ahoge strand arching left on top of her head, the solid purple hollow rectangular hairclip on her left side, luminous deep amethyst-violet anime eyes, matte charcoal-black buttoned outfit with rounded crisp white Peter Pan collar, white sleeve cuffs with violet stripe, and small purple 'L2M' pendant on a silver chain at her collar. Give her a focused, confident tactical expression, bold black anime ink outlines, two-tone flat cel shading, subtle emerald rim light from the cyberpunk environment, head and shoulders framing, facing slightly three-quarters right."
+    },
+    {
+      "id": "icon_skill_arc",
+      "out": "art/ui/icon_skill_arc.png",
+      "size": "1024x1024",
+      "target_px": [256, 256],
+      "background": "transparent",
+      "prompt": "1990s Japanese cyberpunk anime cel-shaded game HUD ability icon isolated on a transparent background. Jagged electric cyan-blue chain lightning bolt arcing across a sharp tactical emblem with bold black ink outlines and crisp bright cyan cel highlight, high readability at 64px HUD scale, no text, no frame border."
+    },
+    {
+      "id": "icon_skill_flare",
+      "out": "art/ui/icon_skill_flare.png",
+      "size": "1024x1024",
+      "target_px": [256, 256],
+      "background": "transparent",
+      "prompt": "1990s Japanese cyberpunk anime cel-shaded game HUD ability icon isolated on a transparent background. Incendiary tactical flare grenade bursting into stylized orange-gold anime fire petals and smoke sparks with crisp black ink outlines, bold silhouette readable at 64px HUD scale, no text, no frame border."
+    },
+    {
+      "id": "icon_skill_overdrive",
+      "out": "art/ui/icon_skill_overdrive.png",
+      "size": "1024x1024",
+      "target_px": [256, 256],
+      "background": "transparent",
+      "prompt": "1990s Japanese cyberpunk anime cel-shaded game HUD ultimate ability icon isolated on a transparent background. Radiant emerald-green and white cybernetic shockwave starburst radiating sharp anime speedlines and energy shards with bold black ink outlines, high readability at 64px HUD scale, no text, no frame border."
+    },
+    {
+      "id": "icon_weapon_hornet",
+      "out": "art/ui/icon_weapon_hornet.png",
+      "size": "1024x1024",
+      "target_px": [256, 256],
+      "background": "transparent",
+      "prompt": "1990s Japanese cyberpunk anime OVA cel-shaded side-profile weapon icon isolated on a transparent background. Compact boxy industrial sci-fi submachine gun 'Hornet', gunmetal gray and matte white receiver with hazard-orange accent stripe, bold crisp black ink outlines, two-tone flat cel shading, centered horizontally, no text."
+    },
+    {
+      "id": "icon_weapon_kestrel",
+      "out": "art/ui/icon_weapon_kestrel.png",
+      "size": "1024x1024",
+      "target_px": [256, 256],
+      "background": "transparent",
+      "prompt": "1990s Japanese cyberpunk anime OVA cel-shaded side-profile weapon icon isolated on a transparent background. Sleek bullpup tactical pulse rifle 'Kestrel', dark charcoal frame with cyan energy capacitor strip and angled magazine, bold crisp black ink outlines, two-tone flat cel shading, centered horizontally, no text."
+    },
+    {
+      "id": "icon_weapon_breaker",
+      "out": "art/ui/icon_weapon_breaker.png",
+      "size": "1024x1024",
+      "target_px": [256, 256],
+      "background": "transparent",
+      "prompt": "1990s Japanese cyberpunk anime OVA cel-shaded side-profile weapon icon isolated on a transparent background. Heavy industrial olive-drab combat trench shotgun 'Breaker' with chunky twin barrels and amber caution tape on foregrip, bold crisp black ink outlines, two-tone flat cel shading, centered horizontally, no text."
+    },
+    {
+      "id": "icon_weapon_lance",
+      "out": "art/ui/icon_weapon_lance.png",
+      "size": "1024x1024",
+      "target_px": [256, 256],
+      "background": "transparent",
+      "prompt": "1990s Japanese cyberpunk anime OVA cel-shaded side-profile weapon icon isolated on a transparent background. Long twin-rail electromagnetic sci-fi railgun 'Lance' with dark titanium rails, exposed copper coils, and glowing violet-cyan capacitor core, bold crisp black ink outlines, two-tone flat cel shading, centered horizontally, no text."
+    }
+  ]
+}

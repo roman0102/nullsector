@@ -1,0 +1,21 @@
+# Dependencies & build outputs
+**/node_modules/
+web/dist/
+
+# Blender backup files
+**/*.blend1
+**/*.blend2
+
+# Python caches
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Large raw reference video (not required for runtime or E06 verification)
+nullsector.kirino/assets/refs/*.mp4
+
+# Secrets & OS junk
+.env
+.env.*
+.DS_Store
+Thumbs.db

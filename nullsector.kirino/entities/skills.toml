@@ -1,0 +1,35 @@
+[[skill]]
+id = "skill_arc"
+name = "ARC CHAIN"
+hotkey = "Q"
+element = "arc"
+cooldown_sec = 5.5
+energy_cost = 25
+damage = 72
+chain_targets = 4
+radius_m = 7.5
+icon_asset_id = "icon_skill_arc"
+
+[[skill]]
+id = "skill_flare"
+name = "FLARE BURST"
+hotkey = "E"
+element = "blaze"
+cooldown_sec = 7.0
+energy_cost = 30
+damage = 95
+stun_sec = 1.4
+radius_m = 5.2
+icon_asset_id = "icon_skill_flare"
+
+[[skill]]
+id = "skill_overdrive"
+name = "OVERDRIVE"
+hotkey = "SPACE"
+element = "arc"
+cooldown_sec = 14.0
+energy_cost = 60
+damage = 220
+duck_audio_sec = 0.45
+radius_m = 9.0
+icon_asset_id = "icon_skill_overdrive"

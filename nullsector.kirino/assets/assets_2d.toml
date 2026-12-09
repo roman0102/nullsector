@@ -1,0 +1,887 @@
+# NULLSECTOR — E06 2D Asset Registry (OpenAI Style-Locked Pipeline)
+# Step 1: 4 Zone Concept Paintings (1536x1024, 3:2)
+# Step 2: 16 Seamless Dual-Blended Floor & Wall Textures (512x512 POT) + 4 Zone Signs (512x256 POT)
+# Step 3: 1 Hero HUD Portrait (512x640 RGBA) + 3 Skill Icons (256x256 RGBA POT) + 4 Weapon Icons (256x256 RGBA POT)
+
+# ---- 1. Concept Art Anchors (Style-Locking References) ----
+[[asset]]
+id = "concept_zone_transit"
+name = "B1 Rivergate Transit Concept"
+asset_kind = "2d"
+category = "background"
+path = "art/concepts/01_zone_transit.png"
+license = "CC0-1.0"
+tags = ["concept", "zone_transit", "90s-ova", "openai"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1536
+max_height_px = 1024
+max_file_kb = 4096
+aspect_ratio = "3:2"
+
+[[asset]]
+id = "concept_zone_market"
+name = "B2 Drowned Market Concept"
+asset_kind = "2d"
+category = "background"
+path = "art/concepts/02_zone_market.png"
+license = "CC0-1.0"
+tags = ["concept", "zone_market", "90s-ova", "openai"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1536
+max_height_px = 1024
+max_file_kb = 4096
+aspect_ratio = "3:2"
+
+[[asset]]
+id = "concept_zone_hydroponics"
+name = "B3 Hydroponic Vault Concept"
+asset_kind = "2d"
+category = "background"
+path = "art/concepts/03_zone_hydroponics.png"
+license = "CC0-1.0"
+tags = ["concept", "zone_hydroponics", "90s-ova", "openai"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1536
+max_height_px = 1024
+max_file_kb = 4096
+aspect_ratio = "3:2"
+
+[[asset]]
+id = "concept_zone_core"
+name = "B4 The Hollow Core Concept"
+asset_kind = "2d"
+category = "background"
+path = "art/concepts/04_zone_core.png"
+license = "CC0-1.0"
+tags = ["concept", "zone_core", "90s-ova", "openai"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1536
+max_height_px = 1024
+max_file_kb = 4096
+aspect_ratio = "3:2"
+
+# ---- 2. Seamless Dual-Blended Environment Textures (512x512 POT) ----
+[[asset]]
+id = "tex_transit_floor_a"
+name = "Transit Floor Primary"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/transit/floor_a.png"
+license = "CC0-1.0"
+tags = ["texture", "floor", "zone_transit", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_transit_floor_b"
+name = "Transit Floor Secondary (Grime/Puddle)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/transit/floor_b.png"
+license = "CC0-1.0"
+tags = ["texture", "floor", "zone_transit", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_transit_wall_a"
+name = "Transit Wall Primary"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/transit/wall_a.png"
+license = "CC0-1.0"
+tags = ["texture", "wall", "zone_transit", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_transit_wall_b"
+name = "Transit Wall Secondary (Pipes/Rust)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/transit/wall_b.png"
+license = "CC0-1.0"
+tags = ["texture", "wall", "zone_transit", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_market_floor_a"
+name = "Market Floor Primary"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/market/floor_a.png"
+license = "CC0-1.0"
+tags = ["texture", "floor", "zone_market", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_market_floor_b"
+name = "Market Floor Secondary (Moss/Flooded)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/market/floor_b.png"
+license = "CC0-1.0"
+tags = ["texture", "floor", "zone_market", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_market_wall_a"
+name = "Market Wall Primary"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/market/wall_a.png"
+license = "CC0-1.0"
+tags = ["texture", "wall", "zone_market", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_market_wall_b"
+name = "Market Wall Secondary (Shutters/Brick)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/market/wall_b.png"
+license = "CC0-1.0"
+tags = ["texture", "wall", "zone_market", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hydro_floor_a"
+name = "Hydroponics Floor Primary (Grate)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/hydro/floor_a.png"
+license = "CC0-1.0"
+tags = ["texture", "floor", "zone_hydroponics", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hydro_floor_b"
+name = "Hydroponics Floor Secondary (Algae/Wet)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/hydro/floor_b.png"
+license = "CC0-1.0"
+tags = ["texture", "floor", "zone_hydroponics", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hydro_wall_a"
+name = "Hydroponics Wall Primary"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/hydro/wall_a.png"
+license = "CC0-1.0"
+tags = ["texture", "wall", "zone_hydroponics", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hydro_wall_b"
+name = "Hydroponics Wall Secondary (Bio-Tubes)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/hydro/wall_b.png"
+license = "CC0-1.0"
+tags = ["texture", "wall", "zone_hydroponics", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_core_floor_a"
+name = "Core Floor Primary (Reactor Deck)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/core/floor_a.png"
+license = "CC0-1.0"
+tags = ["texture", "floor", "zone_core", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_core_floor_b"
+name = "Core Floor Secondary (Scorched Cables)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/core/floor_b.png"
+license = "CC0-1.0"
+tags = ["texture", "floor", "zone_core", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_core_wall_a"
+name = "Core Wall Primary (Server Bulkhead)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/core/wall_a.png"
+license = "CC0-1.0"
+tags = ["texture", "wall", "zone_core", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_core_wall_b"
+name = "Core Wall Secondary (Conduit Matrix)"
+asset_kind = "2d"
+category = "texture"
+path = "art/tex/core/wall_b.png"
+license = "CC0-1.0"
+tags = ["texture", "wall", "zone_core", "seamless"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+# ---- 3. Environmental Signage Decals (512x256 POT) ----
+[[asset]]
+id = "decal_sign_transit"
+name = "Transit Warning Sign"
+asset_kind = "2d"
+category = "ui"
+path = "art/signs/sign_transit.png"
+license = "CC0-1.0"
+tags = ["sign", "decal", "zone_transit"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 512
+aspect_ratio = "2:1"
+
+[[asset]]
+id = "decal_sign_market"
+name = "Market Neon Sign"
+asset_kind = "2d"
+category = "ui"
+path = "art/signs/sign_market.png"
+license = "CC0-1.0"
+tags = ["sign", "decal", "zone_market"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 512
+aspect_ratio = "2:1"
+
+[[asset]]
+id = "decal_sign_hydro"
+name = "Hydroponics Nutrient Line Sign"
+asset_kind = "2d"
+category = "ui"
+path = "art/signs/sign_hydro.png"
+license = "CC0-1.0"
+tags = ["sign", "decal", "zone_hydroponics"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 512
+aspect_ratio = "2:1"
+
+[[asset]]
+id = "decal_sign_core"
+name = "Reactor Core Radiation Sign"
+asset_kind = "2d"
+category = "ui"
+path = "art/signs/sign_core.png"
+license = "CC0-1.0"
+tags = ["sign", "decal", "zone_core"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 512
+aspect_ratio = "2:1"
+
+# ---- 4. HUD Portrait, Skill Icons & Weapon Silhouettes (RGBA Transparent) ----
+[[asset]]
+id = "portrait_hero_rin"
+name = "Rin HUD Portrait"
+asset_kind = "2d"
+category = "portrait"
+path = "art/ui/portrait_hero_rin.png"
+entity_ref = "unit.hero_rin"
+license = "CC0-1.0"
+tags = ["portrait", "hud", "90s-ova", "rgba"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 512
+min_height_px = 320
+max_height_px = 640
+require_alpha = true
+max_file_kb = 512
+aspect_ratio = "4:5"
+
+[[asset]]
+id = "icon_skill_arc"
+name = "ARC Chain Skill Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_skill_arc.png"
+entity_ref = "skill.skill_arc"
+license = "CC0-1.0"
+tags = ["icon", "skill", "arc", "rgba"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_skill_flare"
+name = "FLARE Burst Skill Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_skill_flare.png"
+entity_ref = "skill.skill_flare"
+license = "CC0-1.0"
+tags = ["icon", "skill", "blaze", "rgba"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_skill_overdrive"
+name = "OVERDRIVE Skill Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_skill_overdrive.png"
+entity_ref = "skill.skill_overdrive"
+license = "CC0-1.0"
+tags = ["icon", "skill", "overdrive", "rgba"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_weapon_hornet"
+name = "Hornet SMG Weapon Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_weapon_hornet.png"
+entity_ref = "weapon.hornet_smg"
+license = "CC0-1.0"
+tags = ["icon", "weapon", "rgba"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_weapon_kestrel"
+name = "Kestrel Rifle Weapon Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_weapon_kestrel.png"
+entity_ref = "weapon.kestrel_rifle"
+license = "CC0-1.0"
+tags = ["icon", "weapon", "rgba"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_weapon_breaker"
+name = "Breaker Shotgun Weapon Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_weapon_breaker.png"
+entity_ref = "weapon.breaker_shotgun"
+license = "CC0-1.0"
+tags = ["icon", "weapon", "rgba"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_weapon_lance"
+name = "Lance Railgun Weapon Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_weapon_lance.png"
+entity_ref = "weapon.lance_railgun"
+license = "CC0-1.0"
+tags = ["icon", "weapon", "rgba"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+# ---- 5. Nano Banana 3 Reactive Expression Portraits, Operator Comms & Cyber-Implant Icons ----
+[[asset]]
+id = "portrait_hero_rin_hurt"
+name = "Seinorin HUD Portrait (Low HP / Damaged)"
+asset_kind = "2d"
+category = "portrait"
+path = "art/ui/portrait_hero_rin_hurt.png"
+entity_ref = "unit.hero_rin"
+license = "CC0-1.0"
+tags = ["portrait", "hud", "90s-ova", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 512
+min_height_px = 320
+max_height_px = 640
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "4:5"
+
+[[asset]]
+id = "portrait_hero_rin_overdrive"
+name = "Seinorin HUD Portrait (Overdrive Surge)"
+asset_kind = "2d"
+category = "portrait"
+path = "art/ui/portrait_hero_rin_overdrive.png"
+entity_ref = "unit.hero_rin"
+license = "CC0-1.0"
+tags = ["portrait", "hud", "90s-ova", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 512
+min_height_px = 320
+max_height_px = 640
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "4:5"
+
+[[asset]]
+id = "portrait_operator"
+name = "Tactical Radio Operator HUD Portrait"
+asset_kind = "2d"
+category = "portrait"
+path = "art/ui/portrait_operator.png"
+entity_ref = "character.operator"
+license = "CC0-1.0"
+tags = ["portrait", "radio", "90s-ova", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_mod_spread"
+name = "Spread Matrix Implant Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_mod_spread.png"
+entity_ref = "implant.mod_spread_rounds"
+license = "CC0-1.0"
+tags = ["icon", "implant", "kinetic", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_mod_blaze"
+name = "Blaze Rounds Implant Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_mod_blaze.png"
+entity_ref = "implant.mod_blaze_rounds"
+license = "CC0-1.0"
+tags = ["icon", "implant", "blaze", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_mod_salt"
+name = "Salt Armor-Pierce Implant Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_mod_salt.png"
+entity_ref = "implant.mod_salt_rounds"
+license = "CC0-1.0"
+tags = ["icon", "implant", "arc", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_mod_capacitor"
+name = "Capacitor Bank Implant Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_mod_capacitor.png"
+entity_ref = "implant.mod_capacitor_bank"
+license = "CC0-1.0"
+tags = ["icon", "implant", "arc", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_weapon_frostbite"
+name = "VPR-7 Frostbite Cryo SMG Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_weapon_frostbite.png"
+entity_ref = "weapon.cryo_smg"
+license = "CC0-1.0"
+tags = ["icon", "weapon", "cryo", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_weapon_hellion"
+name = "NVA-04 Hellion Plasma Mortar Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_weapon_hellion.png"
+entity_ref = "weapon.nova_launcher"
+license = "CC0-1.0"
+tags = ["icon", "weapon", "blaze", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_mod_cryo"
+name = "Cryo Stabilizer Implant Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_mod_cryo.png"
+entity_ref = "implant.mod_cryo_core"
+license = "CC0-1.0"
+tags = ["icon", "implant", "cryo", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_mod_vamp"
+name = "Nano-Leech Matrix Implant Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_mod_vamp.png"
+entity_ref = "implant.mod_vamp_siphon"
+license = "CC0-1.0"
+tags = ["icon", "implant", "blaze", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+# ---- 6. v0.4 Seinorin Tactical Skin Portraits & Core Lab Meta-Upgrade Icons (Nano Banana 3) ----
+[[asset]]
+id = "portrait_hero_rin_valkyrie"
+name = "Seinorin HUD Portrait (Valkyrie Frost Skin)"
+asset_kind = "2d"
+category = "portrait"
+path = "art/ui/portrait_hero_rin_valkyrie.png"
+entity_ref = "skin.skin_cryo_valkyrie"
+license = "CC0-1.0"
+tags = ["portrait", "skin", "cryo", "90s-ova", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 512
+min_height_px = 320
+max_height_px = 640
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "4:5"
+
+[[asset]]
+id = "portrait_hero_rin_phantom"
+name = "Seinorin HUD Portrait (Phantom Zero Skin)"
+asset_kind = "2d"
+category = "portrait"
+path = "art/ui/portrait_hero_rin_phantom.png"
+entity_ref = "skin.skin_crimson_phantom"
+license = "CC0-1.0"
+tags = ["portrait", "skin", "blaze", "90s-ova", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 512
+min_height_px = 320
+max_height_px = 640
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "4:5"
+
+[[asset]]
+id = "icon_meta_hull"
+name = "Aegis Hull Plating Core Lab Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_meta_hull.png"
+entity_ref = "meta_upgrade.meta_hull_plating"
+license = "CC0-1.0"
+tags = ["icon", "meta", "defense", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_meta_damage"
+name = "Ballistic Overclock Core Lab Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_meta_damage.png"
+entity_ref = "meta_upgrade.meta_weapon_calib"
+license = "CC0-1.0"
+tags = ["icon", "meta", "offense", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_meta_dash"
+name = "Phase Thruster Array Core Lab Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_meta_dash.png"
+entity_ref = "meta_upgrade.meta_dash_thrusters"
+license = "CC0-1.0"
+tags = ["icon", "meta", "mobility", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "icon_meta_salvage"
+name = "Salvage Magnet Core Lab Icon"
+asset_kind = "2d"
+category = "icon"
+path = "art/ui/icon_meta_salvage.png"
+entity_ref = "meta_upgrade.meta_scrap_salvager"
+license = "CC0-1.0"
+tags = ["icon", "meta", "economy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 256
+max_width_px = 256
+min_height_px = 256
+max_height_px = 256
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 256
+aspect_ratio = "1:1"
+
+
+

@@ -1,0 +1,70 @@
+# E04 Bounded BFS verified dungeon progression & Tactical Radio Operator callouts
+
+[world_init]
+actors = { rin = "alive", operator = "alive", matriarch = "alive" }
+items_owned = ["hornet_smg"]
+flags = []
+
+[[node]]
+id = "b1_transit_entry"
+title = "B1 · Rivergate Transit Entry"
+requires = []
+effects = ["flags += 'entered_b1'"]
+dialogue = [
+  { speaker = "operator", text = "Link established, Rin. Security lockdown active across B1. Hold the uplink relay to unlock the lift." }
+]
+
+[[node]]
+id = "b1_uplink_cleared"
+title = "B1 · Hold the Uplink Cleared"
+requires = ["flags.contains('entered_b1')"]
+effects = ["flags += 'b1_cleared'", "items_owned += 'kestrel_rifle'"]
+dialogue = [
+  { speaker = "operator", text = "Uplink synced. Grab the Kestrel from the cache and drop down to Drowned Market." }
+]
+
+[[node]]
+id = "b2_market_vault"
+title = "B2 · Drowned Market Vault"
+requires = ["flags.contains('b1_cleared')"]
+effects = ["flags += 'b2_cleared'", "items_owned += 'breaker_shotgun'"]
+dialogue = [
+  { speaker = "operator", text = "Watch the flooded aisles—Warden squads and Hollow Dolls are sweeping the market." }
+]
+
+[[node]]
+id = "b3_hydro_ram_warning"
+title = "B3 · Hydroponic Vault Elite Alert"
+requires = ["flags.contains('b2_cleared')"]
+effects = ["flags += 'b3_cleared'", "items_owned += 'lance_railgun'"]
+dialogue = [
+  { speaker = "operator", text = "Ram. When it revs, get out of its lane. Let it hit the wall." }
+]
+
+[[node]]
+id = "b2_boss_kurogane"
+title = "B2 · Kurogane Market Shogun Alert"
+requires = ["flags.contains('b1_cleared')"]
+effects = ["flags += 'kurogane_defeated'"]
+dialogue = [
+  { speaker = "operator", text = "Heavy cryo signature ahead! Kurogane's cyber-shogun exo-rig guards the market lift—Shift-dash out of his Iaido slash lanes!" }
+]
+
+[[node]]
+id = "b3_boss_vermilion"
+title = "B3 · Vermilion Bio-Hydra Alert"
+requires = ["flags.contains('b2_cleared')"]
+effects = ["flags += 'vermilion_defeated'"]
+dialogue = [
+  { speaker = "operator", text = "Quadruped siege walker online! Vermilion is superheating its bio-reactor—hit it with Frostbite cryo rounds and watch the twin thermal lances!" }
+]
+
+[[node]]
+id = "b4_core_matriarch"
+title = "B4 · The Hollow Core Boss"
+hidden = true
+requires = ["flags.contains('b3_cleared')", "actors.matriarch == 'alive'"]
+effects = ["actors.matriarch = 'dead'", "flags += 'sector_cleared'"]
+dialogue = [
+  { speaker = "operator", text = "Thermal spike in the Core—it's the Matriarch. Track her six emitter pods and save Overdrive for phase two!" }
+]

@@ -1,0 +1,27 @@
+# E03 egglog verified combat economy rules — guaranteed acyclic (no infinite Overdrive/HP loop)
+
+[[mechanic]]
+id = "cast_arc_chain"
+consumes = { energy = 25 }
+produces = { event = "shock_target", overdrive_charge = 15 }
+
+[[mechanic]]
+id = "cast_flare_burst"
+consumes = { energy = 30 }
+produces = { event = "burn_target", overdrive_charge = 18 }
+
+[[mechanic]]
+id = "cast_overdrive"
+consumes = { energy = 60, overdrive_charge = 100 }
+produces = { event = "overdrive_shockwave", scrap = 20 }
+
+[[mechanic]]
+id = "implant_scrap_medkit"
+consumes = { scrap = 80 }
+produces = { hp = 45 }
+
+[[mechanic]]
+id = "implant_arc_siphon"
+when = { event = "shock_target" }
+consumes = { overdrive_charge = 20 }
+produces = { energy = 10 }

@@ -1,0 +1,41 @@
+# NULLSECTOR v0.4 — Switchable Seinorin (Unit-07) Tactical Combat Skins
+# Transforms BOTH live 3D Blender mesh materials (via semantic material names) and HUD Portrait.
+
+[[skin]]
+id = "skin_unit07_classic"
+name = "Unit-07 Classic"
+tagline = "Standard-issue obsidian gothic-tech rig & amethyst cyber-visor"
+core_cost = 0
+outfit_hex = "#201e29"
+hair_hex = "#efedf5"
+tip_hex = "#b688f8"
+accent_hex = "#7c3aed"
+gun_hex = "#39424f"
+aura_hex = "#a855f7"
+portrait_asset_id = "portrait_hero_rin"
+
+[[skin]]
+id = "skin_cryo_valkyrie"
+name = "Valkyrie Frost"
+tagline = "Glacier-white arctic assault dress & cryo-cyan optical suite"
+core_cost = 35
+outfit_hex = "#e2eef8"
+hair_hex = "#f0f9ff"
+tip_hex = "#38bdf8"
+accent_hex = "#06b6d4"
+gun_hex = "#475569"
+aura_hex = "#38bdf8"
+portrait_asset_id = "portrait_hero_rin_valkyrie"
+
+[[skin]]
+id = "skin_crimson_phantom"
+name = "Phantom Zero"
+tagline = "Stealth-ops obsidian trench coat & ruby-crimson overdrive piping"
+core_cost = 45
+outfit_hex = "#140b12"
+hair_hex = "#f8fafc"
+tip_hex = "#f43f5e"
+accent_hex = "#fb7185"
+gun_hex = "#7f1d1d"
+aura_hex = "#f43f5e"
+portrait_asset_id = "portrait_hero_rin_phantom"

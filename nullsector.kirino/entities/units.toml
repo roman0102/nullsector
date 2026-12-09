@@ -1,0 +1,187 @@
+# Protagonist + Enemy Cast + Sector Boss
+# Every unit is bidirectionally bound to its Blender GLB (`asset_id`) for E06 verification.
+
+[[unit]]
+id = "hero_rin"
+name = "Seinorin (Unit-07)"
+role = "player"
+floor_tier = 1
+is_boss = 0
+element = "kinetic"
+base_hp = 150
+base_energy = 100
+move_speed = 6.8
+collision_radius = 0.42
+asset_id = "mesh_hero_rin"
+portrait_asset_id = "portrait_hero_rin"
+portrait_hurt_asset_id = "portrait_hero_rin_hurt"
+portrait_overdrive_asset_id = "portrait_hero_rin_overdrive"
+
+[[unit]]
+id = "enemy_warden"
+name = "Warden Trooper"
+role = "enemy"
+floor_tier = 1
+is_boss = 0
+element = "kinetic"
+base_hp = 85
+move_speed = 3.4
+fire_pattern = "fan_3_burst"
+projectile_color = "#fde047"
+score_value = 180
+collision_radius = 0.45
+asset_id = "mesh_enemy_warden"
+
+[[unit]]
+id = "enemy_skitter"
+name = "Skitter Crawler"
+role = "enemy"
+floor_tier = 1
+is_boss = 0
+element = "arc"
+base_hp = 48
+move_speed = 5.4
+fire_pattern = "rush_lunge"
+projectile_color = "#34d399"
+score_value = 110
+collision_radius = 0.40
+asset_id = "mesh_enemy_skitter"
+
+[[unit]]
+id = "enemy_kite"
+name = "Kite Recon Orb"
+role = "enemy"
+floor_tier = 2
+is_boss = 0
+element = "arc"
+base_hp = 70
+move_speed = 4.2
+fire_pattern = "ring_12_orb"
+projectile_color = "#38bdf8"
+score_value = 210
+collision_radius = 0.46
+asset_id = "mesh_enemy_kite"
+
+[[unit]]
+id = "enemy_ox_mech"
+name = "OX-44 Loader Mech"
+role = "enemy"
+floor_tier = 3
+is_boss = 0
+element = "blaze"
+base_hp = 260
+move_speed = 2.1
+fire_pattern = "heavy_arc_salvo"
+projectile_color = "#fb923c"
+score_value = 460
+collision_radius = 0.78
+asset_id = "mesh_enemy_ox_mech"
+
+[[unit]]
+id = "enemy_ram"
+name = "Champion Ram"
+role = "elite"
+floor_tier = 3
+is_boss = 0
+element = "blaze"
+base_hp = 310
+move_speed = 3.0
+charge_speed = 13.5
+fire_pattern = "wall_slam_radial"
+projectile_color = "#facc15"
+score_value = 620
+collision_radius = 0.72
+asset_id = "mesh_enemy_ram"
+
+[[unit]]
+id = "enemy_hollow_blade"
+name = "Hollow Doll"
+role = "enemy"
+floor_tier = 2
+is_boss = 0
+element = "cryo"
+base_hp = 115
+move_speed = 5.0
+fire_pattern = "dash_slash_crescent"
+projectile_color = "#f43f5e"
+score_value = 290
+collision_radius = 0.44
+asset_id = "mesh_enemy_hollow_blade"
+
+[[unit]]
+id = "boss_matriarch"
+name = "THE MATRIARCH"
+role = "boss"
+floor_tier = 4
+is_boss = 1
+element = "arc"
+base_hp = 1650
+move_speed = 1.6
+fire_pattern = "six_arm_spiral_curtain"
+projectile_color = "#c084fc"
+score_value = 3500
+collision_radius = 1.05
+asset_id = "mesh_boss_matriarch"
+
+[[unit]]
+id = "enemy_sniper"
+name = "Specter Rail-Sniper"
+role = "enemy"
+floor_tier = 2
+is_boss = 0
+element = "arc"
+base_hp = 92
+move_speed = 3.1
+fire_pattern = "laser_rail_snipe"
+projectile_color = "#38bdf8"
+score_value = 340
+collision_radius = 0.44
+asset_id = "mesh_enemy_sniper"
+
+[[unit]]
+id = "enemy_pyro"
+name = "Cinder Flame-Trooper"
+role = "enemy"
+floor_tier = 2
+is_boss = 0
+element = "blaze"
+base_hp = 215
+move_speed = 2.6
+fire_pattern = "flame_cone_sweep"
+projectile_color = "#fb923c"
+score_value = 390
+collision_radius = 0.54
+asset_id = "mesh_enemy_pyro"
+
+[[unit]]
+id = "boss_kurogane"
+name = "KUROGANE · MARKET SHOGUN"
+role = "midboss"
+floor_tier = 2
+is_boss = 1
+element = "cryo"
+base_hp = 920
+move_speed = 3.2
+charge_speed = 15.5
+fire_pattern = "shogun_iaido_barrage"
+projectile_color = "#38bdf8"
+score_value = 1850
+collision_radius = 0.85
+asset_id = "mesh_boss_kurogane"
+
+[[unit]]
+id = "boss_vermilion"
+name = "VERMILION · BIO-HYDRA MECH"
+role = "midboss"
+floor_tier = 3
+is_boss = 1
+element = "blaze"
+base_hp = 1280
+move_speed = 1.9
+fire_pattern = "hydra_siege_barrage"
+projectile_color = "#fb923c"
+score_value = 2400
+collision_radius = 1.15
+asset_id = "mesh_boss_vermilion"
+
+
