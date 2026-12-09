@@ -272,7 +272,7 @@ export function createHD2DSpriteRig(
 ): HD2DSpriteRig {
   const root = new THREE.Group();
   const h = opts.height;
-  const w = h;
+  const w = opts.isHeroAtlas ? h * 1.08 : h;
 
   const tex = baseTexture.clone();
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -360,11 +360,11 @@ export function createHD2DSpriteRig(
 
   if (opts.enable3DWeaponOrbiter) {
     weaponOrbitPivot = new THREE.Group();
-    weaponOrbitPivot.position.set(0, h * 0.34, 0); // Clean Q-chibi waist/hand hover level!
+    weaponOrbitPivot.position.set(0, h * 0.34, 0); // Tiny mini-bean waist/arm hover level!
     root.add(weaponOrbitPivot);
 
     weaponRecoilGroup = new THREE.Group();
-    weaponRecoilGroup.position.set(-0.36, 0.0, 0.42);
+    weaponRecoilGroup.position.set(-0.18, 0.0, 0.62);
     weaponOrbitPivot.add(weaponRecoilGroup);
 
     // Subtle tactical stabilizer glow ring beneath grip (Arknights / Blue Archive floating weapon tech!)
@@ -548,12 +548,12 @@ export function createHD2DSpriteRig(
       if (weaponOrbitPivot && weaponRecoilGroup) {
         weaponOrbitPivot.rotation.y = facingAngle;
         const floatY = Math.sin(clock * 3.8) * 0.035 + bobY * 0.6;
-        // Shift slightly left/right depending on aim side so gun stays crisply visible beside Seinorin!
+        // Keep gun crisply in front of the billboard & along aim ray, clear of chubby skirt/boots!
         const sideSign = Math.sin(a) < -0.15 ? 1.0 : -1.0;
         weaponRecoilGroup.position.set(
-          sideSign * 0.36,
+          sideSign * 0.18,
           floatY,
-          0.44 - recoil * 0.14
+          0.62 - recoil * 0.14
         );
         weaponRecoilGroup.rotation.set(-recoil * 0.18, 0, 0);
       }

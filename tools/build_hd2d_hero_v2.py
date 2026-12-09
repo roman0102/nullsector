@@ -25,13 +25,13 @@ OUT_DIRS = [
     ROOT / "web/public/assets/art/sprites",
 ]
 
-SRC_IDLE = ART_DIR / "rin_sd_idle_5dir_1796804214118.jpg"
+SRC_IDLE = ART_DIR / "rin_chubby_idle_5dir_1796805509840.jpg"
 SRC_RUN = [
-    ART_DIR / "rin_sd_run_s_1796804264595.jpg",
-    ART_DIR / "rin_sd_run_se_1796804254488.jpg",
-    ART_DIR / "rin_sd_run_e_1796804255948.jpg",
-    ART_DIR / "rin_sd_run_ne_1796804335951.jpg",
-    ART_DIR / "rin_sd_run_n_1796804259066.jpg",
+    ART_DIR / "rin_chubby_run_s_1796805566852.jpg",
+    ART_DIR / "rin_chubby_run_se_v2_1796805613082.jpg",
+    ART_DIR / "rin_chubby_run_e_1796805561105.jpg",
+    ART_DIR / "rin_chubby_run_ne_1796805567768.jpg",
+    ART_DIR / "rin_chubby_run_n_1796805564375.jpg",
 ]
 
 CELL = 512
