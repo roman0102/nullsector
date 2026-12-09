@@ -12,6 +12,7 @@ import { createHD2DSpriteRig, type HD2DSpriteRig } from "../render/hd2dSprite";
 import {
   all3dPropAssetIds,
   allSpriteAssetIds,
+  resolveAssetSpritesheet,
   resolveAssetUrl,
   ZONES,
   type UnitDef,
@@ -63,7 +64,7 @@ export class GameAssetLibrary {
     const total = spriteIds.length + propIds.length;
     let loaded = 0;
 
-    // 1) Preload all 14 HD-2D Designer-Toy Sprites (including 25-frame 5x5 Seinorin x 3 skins)
+    // 1) Preload all 14 HD-2D Designer-Toy Sprites (including 40-frame 5x8 Seinorin x 3 skins)
     await Promise.all(
       spriteIds.map(async (id) => {
         const url = resolveAssetUrl(id);
@@ -135,6 +136,7 @@ export class GameAssetLibrary {
   ): HD2DSpriteRig {
     const texId = overrideSpriteAssetId ?? unit.spriteAssetId;
     const baseTex = this.getSpriteTexture(texId);
+    const spritesheet = resolveAssetSpritesheet(texId);
     const isHero = unit.id === "hero_rin";
     const metrics = UNIT_SPRITE_METRICS[unit.id] ?? {
       height: unit.isBoss ? 3.5 : 2.15,
@@ -143,6 +145,7 @@ export class GameAssetLibrary {
     return createHD2DSpriteRig(baseTex, {
       height: metrics.height,
       isHeroAtlas: isHero,
+      spritesheet,
       shadowRadius: metrics.shadowRadius,
       hoverHeight: metrics.hoverHeight ?? 0,
       showFacingRing: isHero,

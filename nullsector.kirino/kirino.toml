@@ -4,6 +4,7 @@ schema_version = "0.1"
 
 [export.typescript]
 out_dir = "../web/src/kirino"
+assets_dir = "public/assets"
 
 [export.json]
 out_dir = "./dist/json"

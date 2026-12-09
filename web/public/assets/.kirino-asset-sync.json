@@ -1,0 +1,542 @@
+{
+  "project": "nullsector",
+  "engine": "typescript",
+  "entries": [
+    {
+      "asset_id": "concept_zone_transit",
+      "rel_path": "art/concepts/01_zone_transit.png",
+      "sha256": "13907cd47d5d14d20f9f6109294e07db9c508f8d2243f13750fc3e05af42c54c",
+      "file_bytes": 2482969,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "concept_zone_market",
+      "rel_path": "art/concepts/02_zone_market.png",
+      "sha256": "3aeeb86c7f4695e0a1f2e9bec6c06ca62ed75933a7727c643aab3dea6bf10320",
+      "file_bytes": 3053749,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "concept_zone_hydroponics",
+      "rel_path": "art/concepts/03_zone_hydroponics.png",
+      "sha256": "4fbb17387fd3c54046677df01a8c7401e7f7347a6a061d9f73edbdb06fa7b1a4",
+      "file_bytes": 2755576,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "concept_zone_core",
+      "rel_path": "art/concepts/04_zone_core.png",
+      "sha256": "7d6b3d435850152824d84726e3935546af22b15ea29de36b3d95a241a0c8138b",
+      "file_bytes": 2821466,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_transit_floor_a",
+      "rel_path": "art/tex/transit/floor_a.png",
+      "sha256": "6bf8ebab82fc2683db759ef00201dc002ecf13e29c9916894f80ba02c78a9586",
+      "file_bytes": 394311,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_transit_floor_b",
+      "rel_path": "art/tex/transit/floor_b.png",
+      "sha256": "d175ed0a7a600e4ea14f87075794d44586d4cc81259812eed2b98d007bb95496",
+      "file_bytes": 457290,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_transit_wall_a",
+      "rel_path": "art/tex/transit/wall_a.png",
+      "sha256": "22c30d308fd3415461d7341edefef0dc367ab6dc8f35aa8199d4a3537e90697a",
+      "file_bytes": 420275,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_transit_wall_b",
+      "rel_path": "art/tex/transit/wall_b.png",
+      "sha256": "09b4224057535927d37ffb62cec6b4d5a460197d51a72a1c4188ab596af8508b",
+      "file_bytes": 491567,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_market_floor_a",
+      "rel_path": "art/tex/market/floor_a.png",
+      "sha256": "d601585b754327dbaa003b388f11c9307f4d4ccb4a4fcb60befd90e956e54268",
+      "file_bytes": 550456,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_market_floor_b",
+      "rel_path": "art/tex/market/floor_b.png",
+      "sha256": "85792674b70334308761627f3804fd832fc445e31fd7274156c9947cdbc361c5",
+      "file_bytes": 518984,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_market_wall_a",
+      "rel_path": "art/tex/market/wall_a.png",
+      "sha256": "b2309bec4a251754c1182c9df4ca690558d04f49dbb09e64b7d4a0a42977352d",
+      "file_bytes": 526234,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_market_wall_b",
+      "rel_path": "art/tex/market/wall_b.png",
+      "sha256": "de45e0137335d7e84f7bf8db4dfb463d28a1cd98f45f8fd86157197ad119abaf",
+      "file_bytes": 550407,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_hydro_floor_a",
+      "rel_path": "art/tex/hydro/floor_a.png",
+      "sha256": "efd6f3954ced549300bf296ca6803913da7ad101c355adf01f212485b230f654",
+      "file_bytes": 535034,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_hydro_floor_b",
+      "rel_path": "art/tex/hydro/floor_b.png",
+      "sha256": "0e1bde616157c61a730f869ae91df5cfa395d37d0d3115e152cbca2d0ceacc78",
+      "file_bytes": 517269,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_hydro_wall_a",
+      "rel_path": "art/tex/hydro/wall_a.png",
+      "sha256": "c4b5116d7eb3561529a1eb086bdc982e0b6e667bde60edb4127ac6b26263d232",
+      "file_bytes": 519650,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_hydro_wall_b",
+      "rel_path": "art/tex/hydro/wall_b.png",
+      "sha256": "4c5ab14b1251628b1af790983ab2c8ae5cf5b16b3cec8273b6106cf5e88c9af6",
+      "file_bytes": 484723,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_core_floor_a",
+      "rel_path": "art/tex/core/floor_a.png",
+      "sha256": "4ae631c132d3bd39263ee0505d096ba32b8a7cbe8a015b104f0bfb569cb48bec",
+      "file_bytes": 482974,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_core_floor_b",
+      "rel_path": "art/tex/core/floor_b.png",
+      "sha256": "06cc185a54bf7e4e6e723dca5da02591cf634a8e0462457b5f3cf3e837018eca",
+      "file_bytes": 561178,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_core_wall_a",
+      "rel_path": "art/tex/core/wall_a.png",
+      "sha256": "99ab77a537ce825d0248e5d8af17205367ff24e5e05f967b039026171e8ab70b",
+      "file_bytes": 462539,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "tex_core_wall_b",
+      "rel_path": "art/tex/core/wall_b.png",
+      "sha256": "d5020fa41ac06cd06049fb8b5e814d46d43ad061143138b26d2a668406371c36",
+      "file_bytes": 446305,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "decal_sign_transit",
+      "rel_path": "art/signs/sign_transit.png",
+      "sha256": "ce1061a3f1b33b8dd29410540d2e24579f0b4156cf09c15c99ef2b16bc086f4b",
+      "file_bytes": 201209,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "decal_sign_market",
+      "rel_path": "art/signs/sign_market.png",
+      "sha256": "51e7c317474fd59694ce75d0bec4c5c9d9cfdee788e162ef9537a6116ed0537e",
+      "file_bytes": 229133,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "decal_sign_hydro",
+      "rel_path": "art/signs/sign_hydro.png",
+      "sha256": "46b2ab8a19390d3363c1b1f833424a818c1141a1d36c57673a0acd879ccee285",
+      "file_bytes": 268190,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "decal_sign_core",
+      "rel_path": "art/signs/sign_core.png",
+      "sha256": "633a4815b4e3c296704b5b305eb6ce5ffee21623eb221fd7fa7968b88a4ca8db",
+      "file_bytes": 260182,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "portrait_hero_rin",
+      "rel_path": "art/ui/portrait_hero_rin.png",
+      "sha256": "37f25b2369bf1bcd925e784ee3c583a34ff7d28887c4ead1277e85c18c22e551",
+      "file_bytes": 485975,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "icon_skill_arc",
+      "rel_path": "art/ui/icon_skill_arc.png",
+      "sha256": "339901f3c307be77391ebe82e2fabbb57c6c8ebd6eaf87fb7eaf35b8bc9a1f02",
+      "file_bytes": 69267,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "icon_skill_flare",
+      "rel_path": "art/ui/icon_skill_flare.png",
+      "sha256": "622721aee756c538d561ca3160caea325f9dcf0d24d5bfe92d60e1238a432c8e",
+      "file_bytes": 89851,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "icon_skill_overdrive",
+      "rel_path": "art/ui/icon_skill_overdrive.png",
+      "sha256": "073ea181d8520682fb8c45906e0afd3582e8d075d3d43797946bc7bd6d9c2bef",
+      "file_bytes": 111550,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "icon_weapon_hornet",
+      "rel_path": "art/ui/icon_weapon_hornet.png",
+      "sha256": "127a5ec6b2703675ce15e440ec498229ade1fe2c3d1c2c6092edadd62bdb1bce",
+      "file_bytes": 38154,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "icon_weapon_kestrel",
+      "rel_path": "art/ui/icon_weapon_kestrel.png",
+      "sha256": "dcf37ae3a3469bbd393e6421713406424a1f0a5af7fac0f11ca70c584c691bbc",
+      "file_bytes": 35257,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "icon_weapon_breaker",
+      "rel_path": "art/ui/icon_weapon_breaker.png",
+      "sha256": "9e80c8ae61b773cf259707404f41dd98ef5581a6700f6a39df2caf26b299cb9b",
+      "file_bytes": 34411,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "icon_weapon_lance",
+      "rel_path": "art/ui/icon_weapon_lance.png",
+      "sha256": "ffe73923dc71d8ad409cc76c68804ed79c8201c5457d9356d233e9cd583e655d",
+      "file_bytes": 32582,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "portrait_hero_rin_hurt",
+      "rel_path": "art/ui/portrait_hero_rin_hurt.png",
+      "sha256": "70d0a79db376c6b5864376f11c506788aca9285ebde389ff89122fa2c7ba7ff2",
+      "file_bytes": 534630,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "portrait_hero_rin_overdrive",
+      "rel_path": "art/ui/portrait_hero_rin_overdrive.png",
+      "sha256": "32e6aeee20575480c7e3d70da164f6296c0d1c97cf98d262d2686a1d058392ff",
+      "file_bytes": 589302,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "portrait_operator",
+      "rel_path": "art/ui/portrait_operator.png",
+      "sha256": "03343885d6f3b1b2bf3db560a39319a7684a098234a838f935795ef0f6cc0423",
+      "file_bytes": 70461,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_mod_spread",
+      "rel_path": "art/ui/icon_mod_spread.png",
+      "sha256": "e7fa3feb893bba6f42272a653a82f4040440ff0b130fd1b46d8e98a08e3f47ea",
+      "file_bytes": 92347,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_mod_blaze",
+      "rel_path": "art/ui/icon_mod_blaze.png",
+      "sha256": "c50b6d77f769aae5773cb8d117da2eaf3907c3de7629f6e7bc649131dd2780b6",
+      "file_bytes": 92010,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_mod_salt",
+      "rel_path": "art/ui/icon_mod_salt.png",
+      "sha256": "2999dab93398b774aaee951070d906199d63c96145a85d6b1324fea8530e743f",
+      "file_bytes": 104154,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_mod_capacitor",
+      "rel_path": "art/ui/icon_mod_capacitor.png",
+      "sha256": "b83f5fbae5c44913bcecfd81293da6ece388d4bc3a09e6dafa004a34d5c9f1d8",
+      "file_bytes": 103408,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_weapon_frostbite",
+      "rel_path": "art/ui/icon_weapon_frostbite.png",
+      "sha256": "af18af1481e338a2ec9a81c05621c187cdd5cd5758de8d25ce0f73e2224530b2",
+      "file_bytes": 40518,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_weapon_hellion",
+      "rel_path": "art/ui/icon_weapon_hellion.png",
+      "sha256": "9ed4e315f1478cd7ca5f9b5de2cc67f02fd5e487f3cb991bf40d477db7a04dc4",
+      "file_bytes": 39268,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_mod_cryo",
+      "rel_path": "art/ui/icon_mod_cryo.png",
+      "sha256": "d47671143de9720bbbfc72764650516e13dd7aa363e73529cda40b5569516c7d",
+      "file_bytes": 106850,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_mod_vamp",
+      "rel_path": "art/ui/icon_mod_vamp.png",
+      "sha256": "d98991c850157d791e87f8d7bd76d145e0a488b412329ab74b75d56ae6b27616",
+      "file_bytes": 91124,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "portrait_hero_rin_valkyrie",
+      "rel_path": "art/ui/portrait_hero_rin_valkyrie.png",
+      "sha256": "2e9e8e65c53ab48806c817b6fc4ebabdc8e3590dc27bdbb55cc110a165220421",
+      "file_bytes": 513409,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "portrait_hero_rin_phantom",
+      "rel_path": "art/ui/portrait_hero_rin_phantom.png",
+      "sha256": "6b76cc7a34382fea14b9f91af4b3568514d56d28cb0ef03256896b1151e0a706",
+      "file_bytes": 513634,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_meta_hull",
+      "rel_path": "art/ui/icon_meta_hull.png",
+      "sha256": "c327d4ed45f25a3edd700e7f666f85c316a74686a05893bb3032b3a3057a4378",
+      "file_bytes": 76595,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_meta_damage",
+      "rel_path": "art/ui/icon_meta_damage.png",
+      "sha256": "aed806a54e61050e851504afe673ac18590559dd403d8831a6d7484c43aa43da",
+      "file_bytes": 68533,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_meta_dash",
+      "rel_path": "art/ui/icon_meta_dash.png",
+      "sha256": "963cad79cbd85f4d20a2ed112050e7a68f1e06303736013625007c635789cba6",
+      "file_bytes": 79660,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "icon_meta_salvage",
+      "rel_path": "art/ui/icon_meta_salvage.png",
+      "sha256": "b775ed4d4725c83e35a5e5f5baceecf055a0b319505e68ce3ca9f3c6481e82f9",
+      "file_bytes": 117114,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_hero_rin_classic",
+      "rel_path": "art/sprites/sprite_hero_rin_classic.png",
+      "sha256": "49f0030d603e6573d9899dec98e6f57d0a6a5cb9d90239b59c5f5d9923cfd0f9",
+      "file_bytes": 3680983,
+      "status": "approved",
+      "version": 10
+    },
+    {
+      "asset_id": "sprite_hero_rin_valkyrie",
+      "rel_path": "art/sprites/sprite_hero_rin_valkyrie.png",
+      "sha256": "646221434f124bcc5e6135530c056ad1953b29a781ca8ef858b5f3c94c10a922",
+      "file_bytes": 3779008,
+      "status": "approved",
+      "version": 10
+    },
+    {
+      "asset_id": "sprite_hero_rin_phantom",
+      "rel_path": "art/sprites/sprite_hero_rin_phantom.png",
+      "sha256": "62134abc4785c6073677748331176b6693c679442fd41b2933b275eb93366ab0",
+      "file_bytes": 3704700,
+      "status": "approved",
+      "version": 10
+    },
+    {
+      "asset_id": "sprite_enemy_skitter",
+      "rel_path": "art/sprites/sprite_enemy_skitter.png",
+      "sha256": "c5e1f444c47e48efb0b45f57cd7abae807fe900ba05cfbf55314121afde54678",
+      "file_bytes": 194442,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_enemy_kite",
+      "rel_path": "art/sprites/sprite_enemy_kite.png",
+      "sha256": "61049e2b0e4fb1ef62a0af585bd33928e2779cc55d6b972b6fb7b58ddbed758b",
+      "file_bytes": 150354,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_enemy_ram",
+      "rel_path": "art/sprites/sprite_enemy_ram.png",
+      "sha256": "1a92a82d1abce168bbf192a42d8bd22fbf86920e70f8a270fc5a3338728fad21",
+      "file_bytes": 314000,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_enemy_warden",
+      "rel_path": "art/sprites/sprite_enemy_warden.png",
+      "sha256": "2d9ddd67b3b569ab613a8605a83dcbc686a299d838bd6275456aba211ba68e47",
+      "file_bytes": 218661,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_enemy_hollow_blade",
+      "rel_path": "art/sprites/sprite_enemy_hollow_blade.png",
+      "sha256": "39d3b43f61d59614f359d09d4c82af0ff3e52a7132cd1eee0857e6056d06d05a",
+      "file_bytes": 204727,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_enemy_ox_mech",
+      "rel_path": "art/sprites/sprite_enemy_ox_mech.png",
+      "sha256": "642e03701c619a3e410dc438d1b4b75d5b9d64ceeeee6b6061b71937ab44c2d9",
+      "file_bytes": 256163,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_enemy_sniper",
+      "rel_path": "art/sprites/sprite_enemy_sniper.png",
+      "sha256": "c73349f24742ea035abd28ecca1a94ef6f10d972d5201f0abd114e781feade4b",
+      "file_bytes": 206930,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_enemy_pyro",
+      "rel_path": "art/sprites/sprite_enemy_pyro.png",
+      "sha256": "19f8614281074e5d0120164c9f30f8d5106f045dba1573f0d2e8d6fb204309b8",
+      "file_bytes": 250345,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_boss_kurogane",
+      "rel_path": "art/sprites/sprite_boss_kurogane.png",
+      "sha256": "b1b1adecb62fdd481987054df23c7983ba4250a9a91b790969b062a0f3b0cb12",
+      "file_bytes": 381525,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_boss_vermilion",
+      "rel_path": "art/sprites/sprite_boss_vermilion.png",
+      "sha256": "68e39faa44e0a314c58e2d6c990512b35fc19890917df52fd26137290c6635ae",
+      "file_bytes": 574750,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "sprite_boss_matriarch",
+      "rel_path": "art/sprites/sprite_boss_matriarch.png",
+      "sha256": "575716047ca8dfe21c0379b476d23c773bf72e88806bdc209b534a48d768106b",
+      "file_bytes": 336331,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "asset_id": "mesh_prop_crate",
+      "rel_path": "models/mesh_prop_crate.glb",
+      "sha256": "44fae20e505182a053f5d8b259c9cfdc1145db76a859cb8fc49e1d4755587067",
+      "file_bytes": 28264,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "mesh_prop_uplink",
+      "rel_path": "models/mesh_prop_uplink.glb",
+      "sha256": "4d9b227f1f1ee9a285d19dbdb3009a614f1195ee8324b77bd311ed615c5fa6c5",
+      "file_bytes": 27472,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "mesh_prop_barrel",
+      "rel_path": "models/mesh_prop_barrel.glb",
+      "sha256": "6556a77930a0618c4135eecc485d8a9046ab3ed7dad4ee63f240ff0893798734",
+      "file_bytes": 22972,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "asset_id": "mesh_prop_hydro_vat",
+      "rel_path": "models/mesh_prop_hydro_vat.glb",
+      "sha256": "62a053847dbd0ca2e0a408347e075dc9cf96a867d273dd9a1fcc193da659b7e2",
+      "file_bytes": 18428,
+      "status": "approved",
+      "version": 1
+    }
+  ]
+}

@@ -7,10 +7,16 @@ name = "Rin (Protagonist 3D Rig)"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_hero_rin.glb"
-source_blend = "models/src/mesh_hero_rin.blend"
+source_blend = "sources/blender/mesh_hero_rin.blend"
 entity_ref = "unit.hero_rin"
 license = "CC0-1.0"
 tags = ["character", "player", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
+style_anchor = "assets/refs/seinorin-avatar.png"
 
 [asset.budget]
 max_triangles = 26000
@@ -27,10 +33,15 @@ name = "Warden Security Android 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_enemy_warden.glb"
-source_blend = "models/src/mesh_enemy_warden.blend"
+source_blend = "sources/blender/mesh_enemy_warden.blend"
 entity_ref = "unit.enemy_warden"
 license = "CC0-1.0"
 tags = ["enemy", "humanoid", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 4500
@@ -47,10 +58,15 @@ name = "Skitter 6-Legged Crawler 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_enemy_skitter.glb"
-source_blend = "models/src/mesh_enemy_skitter.blend"
+source_blend = "sources/blender/mesh_enemy_skitter.blend"
 entity_ref = "unit.enemy_skitter"
 license = "CC0-1.0"
 tags = ["enemy", "spider", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 4000
@@ -67,10 +83,15 @@ name = "Kite Recon Drone 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_enemy_kite.glb"
-source_blend = "models/src/mesh_enemy_kite.blend"
+source_blend = "sources/blender/mesh_enemy_kite.blend"
 entity_ref = "unit.enemy_kite"
 license = "CC0-1.0"
 tags = ["enemy", "drone", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 4000
@@ -87,10 +108,15 @@ name = "OX-44 Industrial Loader Mech 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_enemy_ox_mech.glb"
-source_blend = "models/src/mesh_enemy_ox_mech.blend"
+source_blend = "sources/blender/mesh_enemy_ox_mech.blend"
 entity_ref = "unit.enemy_ox_mech"
 license = "CC0-1.0"
 tags = ["enemy", "mech", "heavy", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 5500
@@ -107,10 +133,15 @@ name = "Champion Ram Charger 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_enemy_ram.glb"
-source_blend = "models/src/mesh_enemy_ram.blend"
+source_blend = "sources/blender/mesh_enemy_ram.blend"
 entity_ref = "unit.enemy_ram"
 license = "CC0-1.0"
 tags = ["enemy", "elite", "vehicle", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 5000
@@ -127,10 +158,15 @@ name = "Hollow Doll Blade Android 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_enemy_hollow_blade.glb"
-source_blend = "models/src/mesh_enemy_hollow_blade.blend"
+source_blend = "sources/blender/mesh_enemy_hollow_blade.blend"
 entity_ref = "unit.enemy_hollow_blade"
 license = "CC0-1.0"
 tags = ["enemy", "melee", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 4500
@@ -147,10 +183,15 @@ name = "THE MATRIARCH Sector Boss 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_boss_matriarch.glb"
-source_blend = "models/src/mesh_boss_matriarch.blend"
+source_blend = "sources/blender/mesh_boss_matriarch.blend"
 entity_ref = "unit.boss_matriarch"
 license = "CC0-1.0"
 tags = ["boss", "cel-anime", "six-arms", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 8500
@@ -167,10 +208,15 @@ name = "Military Supply Crate 3D"
 asset_kind = "3d"
 category = "prop"
 path = "models/mesh_prop_crate.glb"
-source_blend = "models/src/mesh_prop_crate.blend"
+source_blend = "sources/blender/mesh_prop_crate.blend"
 entity_ref = "prop.prop_crate_military"
 license = "CC0-1.0"
 tags = ["prop", "cover", "cel-anime"]
+status = "approved"
+version = 1
+runtime_sync = true
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 1800
@@ -186,10 +232,15 @@ name = "Uplink Relay Terminal 3D"
 asset_kind = "3d"
 category = "prop"
 path = "models/mesh_prop_uplink.glb"
-source_blend = "models/src/mesh_prop_uplink.blend"
+source_blend = "sources/blender/mesh_prop_uplink.blend"
 entity_ref = "prop.prop_uplink_terminal"
 license = "CC0-1.0"
 tags = ["prop", "objective", "cel-anime"]
+status = "approved"
+version = 1
+runtime_sync = true
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 2400
@@ -205,10 +256,15 @@ name = "Pressurized Fuel Barrel 3D"
 asset_kind = "3d"
 category = "prop"
 path = "models/mesh_prop_barrel.glb"
-source_blend = "models/src/mesh_prop_barrel.blend"
+source_blend = "sources/blender/mesh_prop_barrel.blend"
 entity_ref = "prop.prop_hazard_barrel"
 license = "CC0-1.0"
 tags = ["prop", "explosive", "cel-anime"]
+status = "approved"
+version = 1
+runtime_sync = true
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 1600
@@ -224,10 +280,15 @@ name = "Hydroponic Bio-Vat 3D"
 asset_kind = "3d"
 category = "prop"
 path = "models/mesh_prop_hydro_vat.glb"
-source_blend = "models/src/mesh_prop_hydro_vat.blend"
+source_blend = "sources/blender/mesh_prop_hydro_vat.blend"
 entity_ref = "prop.prop_hydro_vat"
 license = "CC0-1.0"
 tags = ["prop", "hydroponics", "cover", "cel-anime"]
+status = "approved"
+version = 1
+runtime_sync = true
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 2400
@@ -243,10 +304,15 @@ name = "Specter Rail-Sniper 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_enemy_sniper.glb"
-source_blend = "models/src/mesh_enemy_sniper.blend"
+source_blend = "sources/blender/mesh_enemy_sniper.blend"
 entity_ref = "unit.enemy_sniper"
 license = "CC0-1.0"
 tags = ["enemy", "sniper", "arc", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 3600
@@ -263,10 +329,15 @@ name = "Cinder Flame-Trooper 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_enemy_pyro.glb"
-source_blend = "models/src/mesh_enemy_pyro.blend"
+source_blend = "sources/blender/mesh_enemy_pyro.blend"
 entity_ref = "unit.enemy_pyro"
 license = "CC0-1.0"
 tags = ["enemy", "pyro", "blaze", "heavy", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 3600
@@ -283,10 +354,15 @@ name = "KUROGANE Market Shogun Mid-Boss 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_boss_kurogane.glb"
-source_blend = "models/src/mesh_boss_kurogane.blend"
+source_blend = "sources/blender/mesh_boss_kurogane.blend"
 entity_ref = "unit.boss_kurogane"
 license = "CC0-1.0"
 tags = ["midboss", "shogun", "cryo", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 6000
@@ -303,10 +379,15 @@ name = "VERMILION Bio-Hydra Mech Mid-Boss 3D"
 asset_kind = "3d"
 category = "character"
 path = "models/mesh_boss_vermilion.glb"
-source_blend = "models/src/mesh_boss_vermilion.blend"
+source_blend = "sources/blender/mesh_boss_vermilion.blend"
 entity_ref = "unit.boss_vermilion"
 license = "CC0-1.0"
 tags = ["midboss", "mech", "blaze", "quadruped", "cel-anime", "blender-rig"]
+status = "archived"
+version = 1
+runtime_sync = false
+origin = "blender_procedural"
+generator = "blender_4"
 
 [asset.budget]
 max_triangles = 6000

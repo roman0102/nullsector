@@ -59,14 +59,34 @@ export interface KirinoWorldInit {
   readonly itemsOwned: readonly string[];
 }
 
+export interface KirinoSpritesheet {
+  readonly cols: number;
+  readonly rows: number;
+  readonly fps: number;
+  readonly pivot: readonly [number, number];
+  readonly colLabels?: readonly string[];
+  readonly rowLabels?: readonly string[];
+}
+
 export interface KirinoAsset3d {
   readonly id: string;
   readonly displayName: string;
   readonly assetKind: '2d' | '3d';
   readonly category: string;
   readonly path: string;
+  readonly runtimeUrl: string;
   readonly entityRef?: string;
   readonly license?: string;
+  readonly status: 'draft' | 'review' | 'approved' | 'archived' | string;
+  readonly version: number;
+  readonly runtimeSync: boolean;
+  readonly width?: number;
+  readonly height?: number;
+  readonly sha256?: string;
+  readonly origin?: string;
+  readonly generator?: string;
+  readonly styleAnchor?: string;
+  readonly spritesheet?: KirinoSpritesheet;
   readonly tags: readonly string[];
   readonly sockets: readonly string[];
 }

@@ -2,8 +2,8 @@
  * Kirino Go 单一事实源（KIRINO_DB）强类型访问层
  */
 
-import { KIRINO_DB, getElementMultiplier } from "../kirino/kirino.db";
-import type { KirinoEntity, KirinoStoryNode } from "../kirino/kirino.types";
+import { KIRINO_DB, getAsset, getAssetUrl, getElementMultiplier } from "../kirino/kirino.db";
+import type { KirinoEntity, KirinoSpritesheet, KirinoStoryNode } from "../kirino/kirino.types";
 
 export interface WeaponDef {
   id: string;
@@ -146,13 +146,12 @@ export interface SkinDef {
   spritePath: string;
 }
 
-const assetById = new Map<string, string>();
-for (const a of KIRINO_DB.assets) {
-  assetById.set(a.id, `./assets/${a.path}`);
+export function resolveAssetUrl(assetId: string): string {
+  return getAssetUrl(assetId) ?? "";
 }
 
-export function resolveAssetUrl(assetId: string): string {
-  return assetById.get(assetId) ?? "";
+export function resolveAssetSpritesheet(assetId: string): KirinoSpritesheet | undefined {
+  return getAsset(assetId)?.spritesheet;
 }
 
 function num(e: KirinoEntity, key: string, fallback = 0): number {
@@ -372,12 +371,12 @@ export function computeDamage(baseDamage: number, attackerEl: string, defenderEl
 
 export function all3dPropAssetIds(): string[] {
   return KIRINO_DB.assets
-    .filter((a) => a.assetKind === "3d" && a.category === "prop")
+    .filter((a) => a.assetKind === "3d" && a.category === "prop" && a.runtimeSync && a.status !== "archived")
     .map((a) => a.id);
 }
 
 export function allSpriteAssetIds(): string[] {
   return KIRINO_DB.assets
-    .filter((a) => a.assetKind === "2d" && a.category === "sprite")
+    .filter((a) => a.assetKind === "2d" && a.category === "sprite" && a.runtimeSync && a.status !== "archived")
     .map((a) => a.id);
 }

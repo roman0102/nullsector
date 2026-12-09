@@ -219,10 +219,21 @@ function build3DWeaponArsenal(): Map<string, WeaponModelEntry> {
   return arsenal;
 }
 
+export interface SpritesheetMetadata {
+  cols: number;
+  rows: number;
+  fps?: number;
+  pivot?: readonly [number, number];
+  colLabels?: readonly string[];
+  rowLabels?: readonly string[];
+}
+
 export interface HD2DSpriteOptions {
   height: number;
   /** True for Seinorin's 5x8 (5 angles x [Idle, Blink, 4-Frame Sprint, Aero Dash, Skill Cast]) master action atlas. */
   isHeroAtlas: boolean;
+  /** Authoritative spritesheet layout compiled from `nullsector.kirino/assets/*.toml` (`KIRINO_DB.assets[id].spritesheet`). */
+  spritesheet?: SpritesheetMetadata;
   shadowRadius: number;
   hoverHeight?: number;
   showFacingRing?: boolean;
@@ -273,13 +284,23 @@ const STAND_TILT_RAD = -0.34;
 const STUDIO_NORMAL_TINT = new THREE.Color("#dedfe8");
 const STUDIO_CHILL_TINT = new THREE.Color("#9be7f8");
 const STUDIO_BURN_TINT = new THREE.Color("#fbc99d");
-const HERO_COLS = 5;
-const HERO_ROWS = 8;
 
 export function createHD2DSpriteRig(
   baseTexture: THREE.Texture,
   opts: HD2DSpriteOptions
 ): HD2DSpriteRig {
+  const sheetCols = Math.max(1, opts.spritesheet?.cols ?? (opts.isHeroAtlas ? 5 : 1));
+  const sheetRows = Math.max(1, opts.spritesheet?.rows ?? (opts.isHeroAtlas ? 8 : 1));
+  const rowIndexOf = (label: string, fallback: number): number => {
+    const idx = opts.spritesheet?.rowLabels?.indexOf(label) ?? -1;
+    return idx >= 0 && idx < sheetRows ? idx : fallback;
+  };
+  const ROW_IDLE = rowIndexOf("idle", 0);
+  const ROW_BLINK = rowIndexOf("blink", 1);
+  const ROW_RUN_START = rowIndexOf("run_0", 2);
+  const ROW_DASH = rowIndexOf("dash", 6);
+  const ROW_CAST = rowIndexOf("cast", 7);
+
   const root = new THREE.Group();
   const h = opts.height;
   const w = opts.isHeroAtlas ? h * 1.08 : h;
@@ -291,11 +312,9 @@ export function createHD2DSpriteRig(
   tex.anisotropy = 4;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  if (opts.isHeroAtlas) {
-    // 5 cols (S, SE, E, NE, N) x 8 rows:
-    // Row 0 = Idle Open, Row 1 = Idle Blink, Rows 2..5 = 4-Frame Sprint, Row 6 = Aero Dash, Row 7 = Combat/Skill Cast
-    tex.repeat.set(1 / HERO_COLS, 1 / HERO_ROWS);
-    tex.offset.set(0, 1 - 1 / HERO_ROWS);
+  if (opts.isHeroAtlas || sheetCols > 1 || sheetRows > 1) {
+    tex.repeat.set(1 / sheetCols, 1 / sheetRows);
+    tex.offset.set(0, 1 - 1 / sheetRows);
   } else {
     tex.repeat.set(1, 1);
     tex.offset.set(0, 0);
@@ -451,9 +470,9 @@ export function createHD2DSpriteRig(
     currentCol = col;
     currentRow = row;
     currentFlipX = flipX;
-    if (opts.isHeroAtlas) {
-      const uW = 1 / HERO_COLS;
-      const vH = 1 / HERO_ROWS;
+    if (opts.isHeroAtlas || sheetCols > 1 || sheetRows > 1) {
+      const uW = 1 / sheetCols;
+      const vH = 1 / sheetRows;
       const vOff = 1 - (row + 1) * vH;
       if (flipX) {
         activeTex.repeat.set(-uW, vH);
@@ -580,20 +599,18 @@ export function createHD2DSpriteRig(
         }
       }
 
-      // 1) Select directional column + expressive action row (Idle / Blink / 4-Frame Sprint / Dash / Skill Cast)
+      // 1) Select directional column + expressive action row (driven by Kirino spritesheet rowLabels!)
       if (opts.isHeroAtlas) {
         const { col, flipX } = pickHeroColumn(a);
         if (col !== currentCol || flipX !== currentFlipX) {
           turnPopTimer = 0.095;
         }
 
-        let row = 0;
+        let row = ROW_IDLE;
         if (isDashing) {
-          // Row 6: Dedicated Airborne Chibi Airplane-Arms Jet-Dash!
-          row = 6;
+          row = ROW_DASH;
         } else if (skillCastTimer > 0) {
-          // Row 7: Dedicated Heroic Command-Palm Skill-Cast Pose!
-          row = 7;
+          row = ROW_CAST;
         } else if (m.moving) {
           // Twin-stick smart backpedal detection: reverse run stride when backing away from aim!
           const moveDot = m.moveX * Math.sin(facingAngle) + m.moveZ * Math.cos(facingAngle);
@@ -601,7 +618,7 @@ export function createHD2DSpriteRig(
           const stepAdv = Math.max(distMoved * 1.56, cdt * 8.6 * Math.max(0.75, m.speedRatio));
           strideAccum = (strideAccum + stepAdv * strideDir + 40.0) % 4.0;
           const runIdx = Math.floor(strideAccum); // 0, 1, 2, 3
-          row = 2 + runIdx; // Rows 2..5!
+          row = ROW_RUN_START + runIdx;
 
           // Trigger exact boot-plant squish + footstep dust/audio on stride contact frames (0 & 2)!
           const halfIdx = runIdx < 2 ? 0 : 1;
@@ -612,13 +629,11 @@ export function createHD2DSpriteRig(
             m.onFootstep?.(stepCounter);
           }
         } else if (combatFocusTimer > 0) {
-          // Row 7: Determined focused combat expression while firing from stance!
           strideAccum = 0;
-          row = 7;
+          row = ROW_CAST;
         } else {
-          // Row 0 (Idle Open) <-> Row 1 (Natural Smiling Eye-Blink)
           strideAccum = 0;
-          row = blinkHold > 0 ? 1 : 0;
+          row = blinkHold > 0 ? ROW_BLINK : ROW_IDLE;
         }
         applyFrameUV(col, row, flipX);
       } else {
