@@ -2376,6 +2376,198 @@ export const KIRINO_DB: KirinoDatabase = {
       "sockets": []
     },
     {
+      "id": "tex_hero_face_classic",
+      "displayName": "Seinorin 3D Face Albedo (Classic)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_face_classic.png",
+      "entityRef": "skin.skin_unit07_classic",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "face"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_face_classic_blink",
+      "displayName": "Seinorin 3D Face Blink (Classic)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_face_classic_blink.png",
+      "entityRef": "skin.skin_unit07_classic",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "blink"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_hair_classic",
+      "displayName": "Seinorin 3D Hair Ombre (Classic)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_hair_classic.png",
+      "entityRef": "skin.skin_unit07_classic",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "hair"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_dress_classic",
+      "displayName": "Seinorin 3D Velvet Dress (Classic)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_dress_classic.png",
+      "entityRef": "skin.skin_unit07_classic",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "dress"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_face_valkyrie",
+      "displayName": "Seinorin 3D Face Albedo (Valkyrie)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_face_valkyrie.png",
+      "entityRef": "skin.skin_cryo_valkyrie",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "face"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_face_valkyrie_blink",
+      "displayName": "Seinorin 3D Face Blink (Valkyrie)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_face_valkyrie_blink.png",
+      "entityRef": "skin.skin_cryo_valkyrie",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "blink"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_hair_valkyrie",
+      "displayName": "Seinorin 3D Hair Ombre (Valkyrie)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_hair_valkyrie.png",
+      "entityRef": "skin.skin_cryo_valkyrie",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "hair"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_dress_valkyrie",
+      "displayName": "Seinorin 3D Velvet Dress (Valkyrie)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_dress_valkyrie.png",
+      "entityRef": "skin.skin_cryo_valkyrie",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "dress"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_face_phantom",
+      "displayName": "Seinorin 3D Face Albedo (Phantom)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_face_phantom.png",
+      "entityRef": "skin.skin_crimson_phantom",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "face"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_face_phantom_blink",
+      "displayName": "Seinorin 3D Face Blink (Phantom)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_face_phantom_blink.png",
+      "entityRef": "skin.skin_crimson_phantom",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "blink"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_hair_phantom",
+      "displayName": "Seinorin 3D Hair Ombre (Phantom)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_hair_phantom.png",
+      "entityRef": "skin.skin_crimson_phantom",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "hair"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "tex_hero_dress_phantom",
+      "displayName": "Seinorin 3D Velvet Dress (Phantom)",
+      "assetKind": "2d",
+      "category": "texture",
+      "path": "art/textures/hero/hero_rin_dress_phantom.png",
+      "entityRef": "skin.skin_crimson_phantom",
+      "license": "CC0-1.0",
+      "tags": [
+        "texture",
+        "hero-3d",
+        "nendoroid",
+        "dress"
+      ],
+      "sockets": []
+    },
+    {
       "id": "mesh_hero_rin",
       "displayName": "Rin (Protagonist 3D Rig)",
       "assetKind": "3d",

@@ -1,6 +1,6 @@
 /**
- * 零号扇区（NULLSECTOR v0.5）核心游戏引擎
- * HD-2D 潮玩手办多向角色 × 真实阴影 PBR 赛博场景 × UnrealBloom 泛光 × 零溜冰手感
+ * 零号扇区（NULLSECTOR v0.6）核心游戏引擎
+ * 3D 潮玩手办精雕主角（18骨骼+上下身分离360°瞄准+6把3D实装武器）× 无缝PBR地牢 × UnrealBloom泛光
  */
 
 import * as THREE from "three";
@@ -9,8 +9,10 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ProceduralAudioEngine, type SkillSfxId, type WeaponSfxId } from "../audio/proceduralAudio";
+import { createSoftBokehTexture } from "../render/animeCelMaterials";
 import { GameAssetLibrary } from "../render/assetLoader";
 import type { HD2DSpriteRig } from "../render/hd2dSprite";
+import type { Hero3DRig } from "../render/hero3dRig";
 import {
   createBossLaserBeam,
   createRamTelegraphStrip,
@@ -134,7 +136,7 @@ interface BeamFx {
 }
 
 interface AfterimageFx {
-  mesh: THREE.Mesh;
+  mesh: THREE.Object3D;
   life: number;
   maxLife: number;
 }
@@ -195,9 +197,9 @@ export class NullsectorEngine {
   private ambientMotes: THREE.Points;
   private moteOffsets: Float32Array;
 
-  // Player (星野凛)
+  // Player (星野凛 3D Nendoroid Rig)
   private playerDef: UnitDef;
-  private playerRig: HD2DSpriteRig | null = null;
+  private playerRig: Hero3DRig | null = null;
   private playerPos = new THREE.Vector3(0, 0, 0);
   private playerAimAngle = 0; // 0 = South facing camera (adorable hero reveal on spawn!)
   private playerHp = 150;
@@ -364,20 +366,20 @@ export class NullsectorEngine {
     this.scene.fog = new THREE.FogExp2("#121a24", 0.017);
     this.scene.add(this.fxGroup);
 
-    // Closer 45° designer-toy diorama telephoto camera (makes Seinorin ~1.6x larger & super crisp!)
-    this.camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.5, 140);
-    this.camera.position.set(0, 11.4, 10.6);
-    this.camera.lookAt(0, 0.6, 0);
+    // Cinematic 38° Nendoroid diorama camera (reveals full adorable face, pleated dress, 3D weapon & boots!)
+    this.camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.5, 140);
+    this.camera.position.set(0, 9.2, 11.4);
+    this.camera.lookAt(0, 0.82, 0);
 
-    // Balanced studio designer-toy lighting rig (preserves silky hair highlights & crisp shadows)
-    this.hemiLight = new THREE.HemisphereLight(0xd6ebff, 0x1a2033, 0.86);
+    // Balanced studio designer-toy lighting rig (sculpted 3D volume, crisp shadows, zero hair blowout)
+    this.hemiLight = new THREE.HemisphereLight(0xdcecff, 0x1d2438, 0.96);
     this.scene.add(this.hemiLight);
 
-    this.ambientLight = new THREE.AmbientLight(0x9bb8d4, 0.42);
+    this.ambientLight = new THREE.AmbientLight(0x9bb8d4, 0.44);
     this.scene.add(this.ambientLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff5e8, 1.48);
-    this.keyLight.position.set(11, 22, 10);
+    this.keyLight = new THREE.DirectionalLight(0xfff6ec, 1.42);
+    this.keyLight.position.set(10, 21, 11);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
     this.keyLight.shadow.bias = -0.0005;
@@ -388,7 +390,7 @@ export class NullsectorEngine {
     sc.bottom = -15;
     this.scene.add(this.keyLight);
 
-    this.playerLight = new THREE.PointLight(0xa855f7, 11, 14, 1.5);
+    this.playerLight = new THREE.PointLight(0xa855f7, 7.2, 13, 1.5);
     this.scene.add(this.playerLight);
 
     // Dynamic muzzle flash billboard + momentary dynamic muzzle light
@@ -414,20 +416,20 @@ export class NullsectorEngine {
     this.aimGuideMat = new THREE.LineBasicMaterial({
       color: 0xa855f7,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.45,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     this.aimGuideLine = new THREE.Line(aimGeo, this.aimGuideMat);
     this.scene.add(this.aimGuideLine);
 
-    // Atmospheric floating luminous dust motes around the diorama camera
-    const moteCount = 48;
+    // Soft circular bokeh dust motes (eliminates square white pixel dots on floor!)
+    const moteCount = 36;
     this.moteOffsets = new Float32Array(moteCount * 3);
     const motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
       this.moteOffsets[i * 3] = (Math.random() - 0.5) * 24;
-      this.moteOffsets[i * 3 + 1] = 0.4 + Math.random() * 4.2;
+      this.moteOffsets[i * 3 + 1] = 0.6 + Math.random() * 4.0;
       this.moteOffsets[i * 3 + 2] = (Math.random() - 0.5) * 20;
       motePos[i * 3] = this.moteOffsets[i * 3];
       motePos[i * 3 + 1] = this.moteOffsets[i * 3 + 1];
@@ -437,9 +439,11 @@ export class NullsectorEngine {
     moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
     const moteMat = new THREE.PointsMaterial({
       color: 0xc4b5fd,
-      size: 0.14,
+      map: createSoftBokehTexture(),
+      size: 0.24,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.42,
+      alphaTest: 0.02,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -527,9 +531,10 @@ export class NullsectorEngine {
 
     const skin = this.meta.getEquippedSkin();
     if (!this.playerRig) {
-      this.playerRig = this.assets.spawnUnitSprite(this.playerDef, skin.spriteAssetId, skin.auraHex);
+      this.playerRig = this.assets.spawnHero3D(skin.id, this.currentWeapon().id);
       this.scene.add(this.playerRig.root);
     }
+    this.playerRig.setWeapon(this.currentWeapon().id);
     this.applyActiveSkin();
 
     this.audio.unlock();
@@ -567,7 +572,7 @@ export class NullsectorEngine {
       this.elTitleHeroImg.src = skin.portraitPath;
     }
     if (this.playerRig) {
-      this.playerRig.setSpriteTexture(this.assets.getSpriteTexture(skin.spriteAssetId), skin.auraHex);
+      this.playerRig.setSkin(skin.id, skin.auraHex);
     }
     if (this.running) {
       this.syncHud();
@@ -836,8 +841,8 @@ export class NullsectorEngine {
         moveZ: 0,
       });
     }
-    this.camera.position.set(startRoom.x, 11.4, startRoom.z + 10.6);
-    this.camera.lookAt(startRoom.x, 0.6, startRoom.z - 0.2);
+    this.camera.position.set(startRoom.x, 9.2, startRoom.z + 11.4);
+    this.camera.lookAt(startRoom.x, 0.82, startRoom.z - 0.15);
 
     // Reset objectives
     this.uplinkProgress = 0;
@@ -1020,7 +1025,10 @@ export class NullsectorEngine {
     this.beams = [];
     for (const af of this.afterimages) {
       this.fxGroup.remove(af.mesh);
-      (af.mesh.material as THREE.Material).dispose();
+      af.mesh.traverse((c) => {
+        const m = (c as THREE.Mesh).material;
+        if (m && !Array.isArray(m)) m.dispose();
+      });
     }
     this.afterimages = [];
     for (const pk of this.pickups) this.fxGroup.remove(pk.mesh);
@@ -1180,7 +1188,7 @@ export class NullsectorEngine {
       this.playerAimAngle = lerpAngle(this.playerAimAngle, travelAngle, Math.min(1, dt * 18));
     }
 
-    // Update HD-2D 8-direction sprite unconditionally (firing NEVER freezes legs!)
+    // Update 3D Nendoroid rig (continuous 360° upper-body aiming + distance-locked zero-skating run!)
     this.playerRig.root.position.copy(this.playerPos);
     this.playerRig.updateMotion(dt, {
       facingAngle: this.playerAimAngle,
@@ -1188,18 +1196,19 @@ export class NullsectorEngine {
       speedRatio,
       moveX,
       moveZ,
+      dashing: this.dashTimer > 0,
     });
-    this.playerLight.position.set(this.playerPos.x, 1.6, this.playerPos.z + 0.8);
+    this.playerLight.position.set(this.playerPos.x, 2.15, this.playerPos.z + 1.05);
 
     // Update ground tactical aim guide laser
     const aimDist = Math.min(5.2, Math.hypot(adx, adz));
-    const guideLen = mouseActiveRecently ? Math.max(1.8, aimDist) : 2.1;
+    const guideLen = mouseActiveRecently ? Math.max(1.8, aimDist) : 2.2;
     const posAttr = this.aimGuideLine.geometry.attributes.position as THREE.BufferAttribute;
     posAttr.setXYZ(
       0,
-      this.playerPos.x + Math.sin(this.playerAimAngle) * 0.72,
+      this.playerPos.x + Math.sin(this.playerAimAngle) * 0.82,
       0.08,
-      this.playerPos.z + Math.cos(this.playerAimAngle) * 0.72
+      this.playerPos.z + Math.cos(this.playerAimAngle) * 0.82
     );
     posAttr.setXYZ(
       1,
@@ -1214,15 +1223,15 @@ export class NullsectorEngine {
       this.firePlayerWeapon();
     }
 
-    // 4) Snappy 45° Diorama Camera Follow (dt * 18 eliminates sluggish camera sliding!)
+    // 4) Cinematic 38° Nendoroid Diorama Camera Follow (reveals full adorable face & pleated dress!)
     const lookX = mouseActiveRecently ? Math.max(-0.95, Math.min(0.95, adx * 0.1)) : 0;
     const lookZ = mouseActiveRecently ? Math.max(-0.85, Math.min(0.85, adz * 0.09)) : 0;
     const targetCamX = this.playerPos.x + lookX;
-    const targetCamZ = this.playerPos.z + 10.6 + lookZ;
+    const targetCamZ = this.playerPos.z + 11.4 + lookZ;
     const followAlpha = Math.min(1, dt * 18);
     this.camera.position.x += (targetCamX - this.camera.position.x) * followAlpha;
     this.camera.position.z += (targetCamZ - this.camera.position.z) * followAlpha;
-    this.camera.position.y = 11.4;
+    this.camera.position.y = 9.2;
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 3.2);
       this.camera.position.x += (Math.random() - 0.5) * this.shake * 0.72;
@@ -1230,7 +1239,7 @@ export class NullsectorEngine {
     }
     this.camera.lookAt(
       this.playerPos.x + lookX * 0.45,
-      0.65,
+      0.82,
       this.playerPos.z - 0.15 + lookZ * 0.45
     );
     this.keyLight.position.set(this.playerPos.x + 11, 22, this.playerPos.z + 10);
@@ -2797,11 +2806,18 @@ export class NullsectorEngine {
       const af = this.afterimages[i];
       af.life -= dt;
       const frac = Math.max(0, af.life / af.maxLife);
-      const mat = af.mesh.material as THREE.MeshBasicMaterial;
-      mat.opacity = frac * 0.62;
+      af.mesh.traverse((c) => {
+        const mat = (c as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+        if (mat && typeof mat.opacity === "number") {
+          mat.opacity = frac * 0.52;
+        }
+      });
       if (af.life <= 0) {
         this.fxGroup.remove(af.mesh);
-        mat.dispose();
+        af.mesh.traverse((c) => {
+          const mat = (c as THREE.Mesh).material;
+          if (mat && !Array.isArray(mat)) mat.dispose();
+        });
         this.afterimages.splice(i, 1);
       }
     }
@@ -3072,6 +3088,7 @@ export class NullsectorEngine {
     if (idx < 0 || idx >= WEAPONS.length || idx === this.weaponIdx) return;
     this.weaponIdx = idx;
     this.reloadTimer = 0;
+    this.playerRig?.setWeapon(this.currentWeapon().id);
     this.syncWeaponHud();
   }
 

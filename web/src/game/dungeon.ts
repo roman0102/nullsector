@@ -85,30 +85,31 @@ export function buildDungeonFloor(
   const isFinalBossFloor = zone.floorIndex === 4;
   const hasMidBoss = zone.floorIndex === 2 || zone.floorIndex === 3;
 
-  // 1) Connected tactical room layout
+  // 1) Connected tactical room layout — strictly aligned to 2.0m architectural grid (even x/z, w/d multiples of 4)
+  //    so walls, trims, doorways, and unified floor tiles meet flush with zero gaps or overhangs!
   const rooms: RoomRect[] = isFinalBossFloor
     ? [
-        { id: 0, x: 0, z: 0, w: 12, d: 11, job: "start", discovered: true, cleared: true },
-        { id: 1, x: 0, z: -18, w: 16, d: 14, job: "uplink", discovered: false, cleared: false },
-        { id: 2, x: 0, z: -41, w: 24, d: 22, job: "boss", discovered: false, cleared: false },
-        { id: 3, x: 0, z: -61, w: 10, d: 10, job: "lift", discovered: false, cleared: true },
+        { id: 0, x: 0, z: 0, w: 12, d: 12, job: "start", discovered: true, cleared: true },
+        { id: 1, x: 0, z: -18, w: 16, d: 16, job: "uplink", discovered: false, cleared: false },
+        { id: 2, x: 0, z: -42, w: 24, d: 20, job: "boss", discovered: false, cleared: false },
+        { id: 3, x: 0, z: -62, w: 12, d: 12, job: "lift", discovered: false, cleared: true },
       ]
     : hasMidBoss
       ? [
-          { id: 0, x: 0, z: 0, w: 12, d: 11, job: "start", discovered: true, cleared: true },
-          { id: 1, x: 0, z: -18, w: 17, d: 15, job: "combat", discovered: false, cleared: false },
-          { id: 2, x: 20, z: -18, w: 16, d: 15, job: "uplink", discovered: false, cleared: false },
-          { id: 3, x: -20, z: -18, w: 14, d: 14, job: "vault", discovered: false, cleared: false },
-          { id: 4, x: 20, z: -40, w: 22, d: 20, job: "boss", discovered: false, cleared: false },
-          { id: 5, x: 20, z: -60, w: 11, d: 10, job: "lift", discovered: false, cleared: true },
+          { id: 0, x: 0, z: 0, w: 12, d: 12, job: "start", discovered: true, cleared: true },
+          { id: 1, x: 0, z: -18, w: 16, d: 16, job: "combat", discovered: false, cleared: false },
+          { id: 2, x: 20, z: -18, w: 16, d: 16, job: "uplink", discovered: false, cleared: false },
+          { id: 3, x: -20, z: -18, w: 16, d: 12, job: "vault", discovered: false, cleared: false },
+          { id: 4, x: 20, z: -40, w: 20, d: 20, job: "boss", discovered: false, cleared: false },
+          { id: 5, x: 20, z: -60, w: 12, d: 12, job: "lift", discovered: false, cleared: true },
         ]
       : [
-          { id: 0, x: 0, z: 0, w: 12, d: 11, job: "start", discovered: true, cleared: true },
-          { id: 1, x: 0, z: -18, w: 17, d: 15, job: "combat", discovered: false, cleared: false },
-          { id: 2, x: 20 + (rng() > 0.5 ? 2 : -1), z: -18, w: 17, d: 15, job: "uplink", discovered: false, cleared: false },
-          { id: 3, x: -20, z: -18, w: 14, d: 14, job: "vault", discovered: false, cleared: false },
-          { id: 4, x: 20, z: -38, w: 16, d: 14, job: "combat", discovered: false, cleared: false },
-          { id: 5, x: 20, z: -55, w: 11, d: 10, job: "lift", discovered: false, cleared: true },
+          { id: 0, x: 0, z: 0, w: 12, d: 12, job: "start", discovered: true, cleared: true },
+          { id: 1, x: 0, z: -18, w: 16, d: 16, job: "combat", discovered: false, cleared: false },
+          { id: 2, x: 20 + (rng() > 0.5 ? 2 : 0), z: -18, w: 16, d: 16, job: "uplink", discovered: false, cleared: false },
+          { id: 3, x: -20, z: -18, w: 16, d: 12, job: "vault", discovered: false, cleared: false },
+          { id: 4, x: 20, z: -38, w: 16, d: 16, job: "combat", discovered: false, cleared: false },
+          { id: 5, x: 20, z: -56, w: 12, d: 12, job: "lift", discovered: false, cleared: true },
         ];
 
   const connections: [number, number][] = isFinalBossFloor
@@ -126,14 +127,15 @@ export function buildDungeonFloor(
       ];
 
   const corridors: CorridorRect[] = [];
-  const CORR_W = 4.8;
+  const CORR_W = 4.0;
   for (const [ai, bi] of connections) {
     const a = rooms[ai];
     const b = rooms[bi];
-    if (Math.abs(a.x - b.x) < 0.5) {
+    if (Math.abs(a.x - b.x) < 4.0) {
+      const cx = Math.round(((a.x + b.x) * 0.5) / 2) * 2;
       const minZ = Math.min(a.z, b.z);
       const maxZ = Math.max(a.z, b.z);
-      corridors.push({ x: a.x, z: (minZ + maxZ) * 0.5, w: CORR_W, d: maxZ - minZ });
+      corridors.push({ x: cx, z: (minZ + maxZ) * 0.5, w: CORR_W, d: maxZ - minZ });
     } else {
       const minX = Math.min(a.x, b.x);
       const maxX = Math.max(a.x, b.x);
@@ -141,89 +143,49 @@ export function buildDungeonFloor(
     }
   }
 
-  // 2) Full-PBR lit, shadow-receiving blended textures (completely replaces unlit ShaderMaterial!)
+  // 2) Full-PBR lit, shadow-receiving seamless 2x2 super-tile textures
   const texBundle = assets.getZoneTextures(zone.id);
   const accentColor = new THREE.Color(zone.accentHex);
 
   const wallMat = createLitBlendedPbrMaterial(texBundle.wallA, texBundle.wallB, {
-    repeatX: 1,
-    repeatY: 1,
-    roughness: 0.56,
-    metalness: 0.28,
-    brightnessLift: 1.28,
+    repeatX: 0.5,
+    repeatY: 0.55,
+    roughness: 0.84,
+    metalness: 0.22,
+    brightnessLift: 1.24,
     tintHex: "#dde8f5",
+    bumpScale: 0.025,
   });
 
-  // Sleek dark brushed-metal wall top cap (replaces flat grey box tops!)
+  // Sleek dark brushed-metal wall top cap
   const wallCapMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(zone.fogHex).lerp(new THREE.Color("#1d2638"), 0.58),
-    roughness: 0.38,
-    metalness: 0.65,
+    roughness: 0.42,
+    metalness: 0.62,
   });
 
   // Glowing neon accent trim along inner wall rims (feeds subtle UnrealBloom!)
   const neonTrimMat = new THREE.MeshStandardMaterial({
     color: accentColor,
     emissive: accentColor,
-    emissiveIntensity: 1.65,
-    roughness: 0.2,
+    emissiveIntensity: 1.55,
+    roughness: 0.22,
     metalness: 0.1,
   });
 
-  // Build walkable floor slabs with per-slab proper UV tiling + real shadow reception
   const allWalkRects: { x: number; z: number; w: number; d: number }[] = [...rooms, ...corridors];
   const baseFloorMat = createLitBlendedPbrMaterial(texBundle.floorA, texBundle.floorB, {
     repeatX: 1,
     repeatY: 1,
-    roughness: 0.54,
-    metalness: 0.26,
-    brightnessLift: 1.32,
+    roughness: 0.88,
+    metalness: 0.16,
+    brightnessLift: 1.24,
     tintHex: "#e6eef8",
+    bumpScale: 0.02,
   });
 
-  for (const r of allWalkRects) {
-    const geo = new THREE.PlaneGeometry(r.w, r.d);
-    // Scale UVs proportionally to world size (every 4.2m = 1 tile) so textures never stretch!
-    const uvAttr = geo.attributes.uv;
-    for (let i = 0; i < uvAttr.count; i++) {
-      uvAttr.setXY(i, uvAttr.getX(i) * (r.w / 4.2), uvAttr.getY(i) * (r.d / 4.2));
-    }
-    geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, baseFloorMat);
-    mesh.position.set(r.x, 0, r.z);
-    mesh.receiveShadow = true;
-    group.add(mesh);
-  }
-
-  // Subtle floor holographic guide frame lines in each room
-  const guideLineMat = new THREE.MeshBasicMaterial({
-    color: accentColor,
-    transparent: true,
-    opacity: 0.22,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  for (const r of rooms) {
-    const fw = r.w - 2.2;
-    const fd = r.d - 2.2;
-    const thickness = 0.08;
-    const topBar = new THREE.Mesh(new THREE.PlaneGeometry(fw, thickness), guideLineMat);
-    topBar.rotation.x = -Math.PI / 2;
-    topBar.position.set(r.x, 0.015, r.z - fd * 0.5);
-    group.add(topBar);
-    const botBar = topBar.clone();
-    botBar.position.set(r.x, 0.015, r.z + fd * 0.5);
-    group.add(botBar);
-    const leftBar = new THREE.Mesh(new THREE.PlaneGeometry(thickness, fd), guideLineMat);
-    leftBar.rotation.x = -Math.PI / 2;
-    leftBar.position.set(r.x - fw * 0.5, 0.015, r.z);
-    group.add(leftBar);
-    const rightBar = leftBar.clone();
-    rightBar.position.set(r.x + fw * 0.5, 0.015, r.z);
-    group.add(rightBar);
-  }
-
-  // 3) Grid-based perimeter wall extrusion + inner glowing neon top-edge trims
+  // 3) Grid-based walkable mask -> ONE unified non-overlapping floor mesh with continuous world-space UVs!
+  //    Eliminates 100% of room/corridor Z-fighting and UV seam artifacts in a single draw call!
   const CELL = 2.0;
   let minGX = Infinity;
   let maxGX = -Infinity;
@@ -251,6 +213,84 @@ export function buildDungeonFloor(
     }
     return false;
   };
+
+  // Emit exactly ONE quad per unique walkable cell with strict continuous world-space UV (8.0m = 1 2x2 super-tile)
+  const floorPositions: number[] = [];
+  const floorNormals: number[] = [];
+  const floorUvs: number[] = [];
+  const floorIndices: number[] = [];
+  const UV_WORLD_SPAN = 8.0;
+
+  let quadIdx = 0;
+  for (let gz = minGZ; gz <= maxGZ; gz++) {
+    for (let gx = minGX; gx <= maxGX; gx++) {
+      if (!isWalkableCell(gx, gz)) continue;
+      const x0 = gx * CELL;
+      const x1 = (gx + 1) * CELL;
+      const z0 = gz * CELL;
+      const z1 = (gz + 1) * CELL;
+
+      // CCW winding facing +Y up
+      floorPositions.push(
+        x0, 0, z0,
+        x0, 0, z1,
+        x1, 0, z1,
+        x1, 0, z0
+      );
+      floorNormals.push(
+        0, 1, 0,
+        0, 1, 0,
+        0, 1, 0,
+        0, 1, 0
+      );
+      floorUvs.push(
+        x0 / UV_WORLD_SPAN, -z0 / UV_WORLD_SPAN,
+        x0 / UV_WORLD_SPAN, -z1 / UV_WORLD_SPAN,
+        x1 / UV_WORLD_SPAN, -z1 / UV_WORLD_SPAN,
+        x1 / UV_WORLD_SPAN, -z0 / UV_WORLD_SPAN
+      );
+      const v0 = quadIdx * 4;
+      floorIndices.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3);
+      quadIdx++;
+    }
+  }
+
+  const unifiedFloorGeo = new THREE.BufferGeometry();
+  unifiedFloorGeo.setAttribute("position", new THREE.Float32BufferAttribute(floorPositions, 3));
+  unifiedFloorGeo.setAttribute("normal", new THREE.Float32BufferAttribute(floorNormals, 3));
+  unifiedFloorGeo.setAttribute("uv", new THREE.Float32BufferAttribute(floorUvs, 2));
+  unifiedFloorGeo.setIndex(floorIndices);
+  const unifiedFloorMesh = new THREE.Mesh(unifiedFloorGeo, baseFloorMat);
+  unifiedFloorMesh.receiveShadow = true;
+  group.add(unifiedFloorMesh);
+
+  // Subtle floor holographic guide frame lines in each room (strictly non-overlapping at y = 0.014)
+  const guideLineMat = new THREE.MeshBasicMaterial({
+    color: accentColor,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  for (const r of rooms) {
+    const fw = r.w - 2.4;
+    const fd = r.d - 2.4;
+    const thickness = 0.075;
+    const topBar = new THREE.Mesh(new THREE.PlaneGeometry(fw, thickness), guideLineMat);
+    topBar.rotation.x = -Math.PI / 2;
+    topBar.position.set(r.x, 0.014, r.z - fd * 0.5);
+    group.add(topBar);
+    const botBar = topBar.clone();
+    botBar.position.set(r.x, 0.014, r.z + fd * 0.5);
+    group.add(botBar);
+    const leftBar = new THREE.Mesh(new THREE.PlaneGeometry(thickness, fd), guideLineMat);
+    leftBar.rotation.x = -Math.PI / 2;
+    leftBar.position.set(r.x - fw * 0.5, 0.014, r.z);
+    group.add(leftBar);
+    const rightBar = leftBar.clone();
+    rightBar.position.set(r.x + fw * 0.5, 0.014, r.z);
+    group.add(rightBar);
+  }
 
   const WALL_H = 2.65; // Slightly lowered for better 45° diorama sightlines!
   const walls: WallBox[] = [];

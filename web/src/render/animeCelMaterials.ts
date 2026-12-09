@@ -1,11 +1,12 @@
 /**
- * NULLSECTOR v0.5 — Designer-Toy Cyber PBR & Lit Surface Materials
- * 1) `createLitBlendedPbrMaterial(texA, texB)`: Pre-blends two painted seamless zone textures
- *    via multi-octave noise into a real Three.js MeshStandardMaterial that receives PCFSoft shadows,
- *    dynamic room/muzzle/player point lights, ACES tone mapping, and atmospheric FogExp2!
- * 2) `applyToyPropMaterial(root)`: Upgrades 3D cover props (crates, fuel barrels, uplink terminals,
- *    bio-vats) to refined matte-resin / brushed-metal PBR with subtle glowing emissive strips and
- *    real cast + receive shadows matching the HD-2D designer-toy characters.
+ * NULLSECTOR v0.6 — Seamless Lit Cyber PBR Floor, Wall, Prop & Bokeh Materials
+ * - `createLitBlendedPbrMaterial(texA, texB)`: Builds a seamless 1024x1024 2x2 macro
+ *   super-tile with smooth low-frequency noise blending, subtle roughness variation, and
+ *   clean bump relief (zero half-cut grate blotches, zero pixel-sparkle aliasing!).
+ * - `applyToyPropMaterial(root)`: Upgrades 3D Blender cover props to clean matte-resin /
+ *   brushed-metal designer-toy PBR with real shadows and subtle bloom trims.
+ * - `createSoftBokehTexture()`: Soft radial circular sprite texture so ambient floating
+ *   dust motes look like luminous bokeh orbs instead of square WebGL pixels.
  */
 
 import * as THREE from "three";
@@ -17,6 +18,7 @@ export interface LitSurfaceOptions {
   metalness?: number;
   brightnessLift?: number;
   tintHex?: string;
+  bumpScale?: number;
 }
 
 function hash2(x: number, y: number): number {
@@ -43,15 +45,21 @@ function smoothNoise(x: number, y: number, period: number): number {
 }
 
 /**
- * Tileably blends two painted textures onto a 512x512 canvas with lifted midtones
- * so floors & walls read cleanly under soft studio + neon lighting and cast real shadows.
+ * Tileably blends two painted textures across a 1024x1024 (2x2 tiled) macro super-tile
+ * with subtle roughness/bump derivation so large floor & wall expanses stay crisp,
+ * seamless, and free of repetitive stamping or harsh specular sparkle.
  */
 function buildBlendedCanvasTexture(
   texA: THREE.Texture,
   texB: THREE.Texture,
   brightnessLift: number
-): { colorTex: THREE.CanvasTexture; bumpTex: THREE.CanvasTexture } {
-  const size = 512;
+): {
+  colorTex: THREE.CanvasTexture;
+  bumpTex: THREE.CanvasTexture;
+  roughTex: THREE.CanvasTexture;
+} {
+  const size = 1024;
+  const tile = 512;
   const cA = document.createElement("canvas");
   const cB = document.createElement("canvas");
   cA.width = cB.width = size;
@@ -62,18 +70,21 @@ function buildBlendedCanvasTexture(
   const imgA = texA.image as CanvasImageSource | undefined;
   const imgB = texB.image as CanvasImageSource | undefined;
 
-  if (imgA) {
-    ctxA.drawImage(imgA, 0, 0, size, size);
-  } else {
-    ctxA.fillStyle = "#364454";
-    ctxA.fillRect(0, 0, size, size);
-  }
-  if (imgB) {
-    ctxB.drawImage(imgB, 0, 0, size, size);
-  } else {
-    ctxB.fillStyle = "#2b3746";
-    ctxB.fillRect(0, 0, size, size);
-  }
+  const fill2x2 = (ctx: CanvasRenderingContext2D, img: CanvasImageSource | undefined, fallback: string) => {
+    if (img) {
+      for (let ty = 0; ty < 2; ty++) {
+        for (let tx = 0; tx < 2; tx++) {
+          ctx.drawImage(img, tx * tile, ty * tile, tile, tile);
+        }
+      }
+    } else {
+      ctx.fillStyle = fallback;
+      ctx.fillRect(0, 0, size, size);
+    }
+  };
+
+  fill2x2(ctxA, imgA, "#364454");
+  fill2x2(ctxB, imgB, "#2b3746");
 
   const dA = ctxA.getImageData(0, 0, size, size).data;
   const dB = ctxB.getImageData(0, 0, size, size).data;
@@ -92,21 +103,30 @@ function buildBlendedCanvasTexture(
   const bumpImg = bumpCtx.createImageData(size, size);
   const bd = bumpImg.data;
 
-  const period = 4;
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const roughCtx = roughCanvas.getContext("2d")!;
+  const roughImg = roughCtx.createImageData(size, size);
+  const rd = roughImg.data;
+
+  // Low-frequency periodic mask over the 2x2 super-tile (strictly seamless wrap!)
+  const period = 2;
   for (let y = 0; y < size; y++) {
     const ny = (y / size) * period;
     for (let x = 0; x < size; x++) {
       const nx = (x / size) * period;
       const n =
-        smoothNoise(nx, ny, period) * 0.65 +
-        smoothNoise(nx * 2, ny * 2, period * 2) * 0.35;
-      const t = Math.max(0, Math.min(1, (n - 0.32) / 0.36));
+        smoothNoise(nx, ny, period) * 0.72 +
+        smoothNoise(nx * 2, ny * 2, period * 2) * 0.28;
+      // Gently favor clean primary surface (texA ~68%) with organic pockets of detail (texB ~32%)
+      let t = Math.max(0, Math.min(1, (n - 0.44) / 0.24));
+      t = t * t * (3 - 2 * t);
       const idx = (y * size + x) * 4;
 
-      // Soft midtone lift so dark painted textures stay crisp & collectible-diorama clean
-      const r = Math.min(255, (dA[idx] * (1 - t) + dB[idx] * t) * brightnessLift + 14);
-      const g = Math.min(255, (dA[idx + 1] * (1 - t) + dB[idx + 1] * t) * brightnessLift + 16);
-      const b = Math.min(255, (dA[idx + 2] * (1 - t) + dB[idx + 2] * t) * brightnessLift + 20);
+      const r = Math.min(255, (dA[idx] * (1 - t) + dB[idx] * t) * brightnessLift + 12);
+      const g = Math.min(255, (dA[idx + 1] * (1 - t) + dB[idx + 1] * t) * brightnessLift + 14);
+      const b = Math.min(255, (dA[idx + 2] * (1 - t) + dB[idx + 2] * t) * brightnessLift + 18);
 
       od[idx] = r;
       od[idx + 1] = g;
@@ -116,23 +136,36 @@ function buildBlendedCanvasTexture(
       const luma = Math.min(255, Math.round(r * 0.3 + g * 0.59 + b * 0.11));
       bd[idx] = bd[idx + 1] = bd[idx + 2] = luma;
       bd[idx + 3] = 255;
+
+      // Subtle roughness map: weathered pockets slightly glossier, clean tiles pleasantly matte (0.58..0.86)
+      const roughVal = Math.round((0.84 - t * 0.22 - (luma / 255) * 0.08) * 255);
+      const rc = Math.max(115, Math.min(235, roughVal));
+      rd[idx] = rd[idx + 1] = rd[idx + 2] = rc;
+      rd[idx + 3] = 255;
     }
   }
 
   outCtx.putImageData(outImg, 0, 0);
   bumpCtx.putImageData(bumpImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
 
-  const colorTex = new THREE.CanvasTexture(outCanvas);
-  colorTex.colorSpace = THREE.SRGBColorSpace;
-  colorTex.wrapS = THREE.RepeatWrapping;
-  colorTex.wrapT = THREE.RepeatWrapping;
-  colorTex.anisotropy = 4;
+  const configureTex = (c: HTMLCanvasElement, isColor: boolean): THREE.CanvasTexture => {
+    const tex = new THREE.CanvasTexture(c);
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 8;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    return tex;
+  };
 
-  const bumpTex = new THREE.CanvasTexture(bumpCanvas);
-  bumpTex.wrapS = THREE.RepeatWrapping;
-  bumpTex.wrapT = THREE.RepeatWrapping;
-
-  return { colorTex, bumpTex };
+  return {
+    colorTex: configureTex(outCanvas, true),
+    bumpTex: configureTex(bumpCanvas, false),
+    roughTex: configureTex(roughCanvas, false),
+  };
 }
 
 /**
@@ -143,24 +176,49 @@ export function createLitBlendedPbrMaterial(
   texB: THREE.Texture,
   opts: LitSurfaceOptions = {}
 ): THREE.MeshStandardMaterial {
-  const { colorTex, bumpTex } = buildBlendedCanvasTexture(
+  const { colorTex, bumpTex, roughTex } = buildBlendedCanvasTexture(
     texA,
     texB,
-    opts.brightnessLift ?? 1.24
+    opts.brightnessLift ?? 1.22
   );
   const rx = opts.repeatX ?? 1;
   const ry = opts.repeatY ?? 1;
   colorTex.repeat.set(rx, ry);
   bumpTex.repeat.set(rx, ry);
+  roughTex.repeat.set(rx, ry);
 
   return new THREE.MeshStandardMaterial({
     map: colorTex,
     bumpMap: bumpTex,
-    bumpScale: 0.045,
-    color: new THREE.Color(opts.tintHex ?? "#e8eff8"),
-    roughness: opts.roughness ?? 0.62,
-    metalness: opts.metalness ?? 0.24,
+    bumpScale: opts.bumpScale ?? 0.022,
+    roughnessMap: roughTex,
+    color: new THREE.Color(opts.tintHex ?? "#e6eef8"),
+    roughness: opts.roughness ?? 0.88,
+    metalness: opts.metalness ?? 0.16,
   });
+}
+
+let cachedBokehTex: THREE.CanvasTexture | null = null;
+
+/** Soft circular radial bokeh texture for atmospheric dust motes (eliminates square GPU pixels!) */
+export function createSoftBokehTexture(): THREE.CanvasTexture {
+  if (cachedBokehTex) return cachedBokehTex;
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
+  grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
+  grad.addColorStop(0.35, "rgba(235, 225, 255, 0.65)");
+  grad.addColorStop(0.75, "rgba(196, 181, 253, 0.15)");
+  grad.addColorStop(1.0, "rgba(196, 181, 253, 0.0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cachedBokehTex = tex;
+  return tex;
 }
 
 /**
@@ -180,20 +238,19 @@ export function applyToyPropMaterial(root: THREE.Object3D): void {
           name: src.name,
           color: emissive.clone(),
           emissive,
-          emissiveIntensity: 1.55,
+          emissiveIntensity: 1.45,
           roughness: 0.28,
           metalness: 0.1,
         });
       }
       const baseCol = std.color ? std.color.clone() : new THREE.Color("#94a3b8");
-      // Slight gentle lift so 3D props sit harmoniously beside vibrant designer-toy figurines
       baseCol.lerp(new THREE.Color("#eef4ff"), 0.12);
       return new THREE.MeshStandardMaterial({
         name: src.name,
         color: baseCol,
         map: std.map ?? null,
-        roughness: 0.46,
-        metalness: 0.34,
+        roughness: 0.48,
+        metalness: 0.30,
       });
     };
 
@@ -205,5 +262,4 @@ export function applyToyPropMaterial(root: THREE.Object3D): void {
   });
 }
 
-// Keep backward-compatible export name if referenced anywhere
 export const applyAnimeCelOutline = applyToyPropMaterial;

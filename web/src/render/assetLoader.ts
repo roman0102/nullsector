@@ -1,13 +1,21 @@
 /**
- * NULLSECTOR v0.5 — Unified HD-2D Sprite + 3D Cover Prop Asset Library
- * Preloads all 14 Nano Banana 3 designer-toy HD-2D sprite sheets (8-dir Seinorin x 3 skins,
- * 8 enemies, 3 bosses), 4 Blender 3D cover props, and 4 painted zone texture packs.
+ * NULLSECTOR v0.6 — Unified 3D Nendoroid Hero + HD-2D Enemy/Boss + 3D Prop Asset Library
+ * Preloads:
+ * - Sculpted 3D Nendoroid protagonist (`mesh_hero_rin.glb`) + 12 high-res skin/blink textures
+ * - 11 Nano Banana 3 designer-toy enemy & boss sprites
+ * - 4 Blender 3D cover props + 4 painted zone texture packs
  */
 
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { applyToyPropMaterial } from "../render/animeCelMaterials";
 import { createHD2DSpriteRig, type HD2DSpriteRig } from "../render/hd2dSprite";
+import {
+  createHero3DRig,
+  type Hero3DRig,
+  type HeroSkinKey,
+  type HeroSkinTextureSet,
+} from "../render/hero3dRig";
 import {
   all3dPropAssetIds,
   allSpriteAssetIds,
@@ -30,7 +38,7 @@ export interface ZoneTextureBundle {
   sign: THREE.Texture | null;
 }
 
-/** Per-unit visual sizing & hover tuning for HD-2D designer-toy figurines in 45° diorama camera */
+/** Per-unit visual sizing & hover tuning for HD-2D designer-toy enemies/bosses in 45° diorama camera */
 const UNIT_SPRITE_METRICS: Record<
   string,
   { height: number; shadowRadius: number; hoverHeight?: number }
@@ -49,9 +57,20 @@ const UNIT_SPRITE_METRICS: Record<
   boss_matriarch: { height: 4.15, shadowRadius: 1.05, hoverHeight: 0.45 },
 };
 
+const HERO_SKIN_META: Record<
+  HeroSkinKey,
+  { clipHex: string; tightsHex: string; auraHex: string }
+> = {
+  classic: { clipHex: "#6d42f8", tightsHex: "#2b2436", auraHex: "#a855f7" },
+  valkyrie: { clipHex: "#06b6d4", tightsHex: "#20344c", auraHex: "#38bdf8" },
+  phantom: { clipHex: "#f43f5e", tightsHex: "#26141e", auraHex: "#f43f5e" },
+};
+
 export class GameAssetLibrary {
   private gltfLoader = new GLTFLoader();
   private texLoader = new THREE.TextureLoader();
+  private heroGlbScene: THREE.Group | null = null;
+  private heroSkinSets: Record<HeroSkinKey, HeroSkinTextureSet> | null = null;
   private props = new Map<string, LoadedPropTemplate>();
   private sprites = new Map<string, THREE.Texture>();
   private zoneTextures = new Map<string, ZoneTextureBundle>();
@@ -59,10 +78,21 @@ export class GameAssetLibrary {
   public async preloadAll(onProgress?: (msg: string) => void): Promise<void> {
     const spriteIds = allSpriteAssetIds();
     const propIds = all3dPropAssetIds();
-    const total = spriteIds.length + propIds.length;
+    const total = spriteIds.length + propIds.length + 1;
     let loaded = 0;
 
-    // 1) Preload all 14 HD-2D Designer-Toy Sprites
+    // 1) Preload Sculpted 3D Nendoroid Protagonist GLB + 12 Skin/Blink Textures (flipY=false for glTF!)
+    const heroUrl = resolveAssetUrl("mesh_hero_rin") || "./assets/models/mesh_hero_rin.glb";
+    const [heroGltf, skinSets] = await Promise.all([
+      this.loadGltf(heroUrl),
+      this.preloadHeroSkinTextures(),
+    ]);
+    this.heroGlbScene = heroGltf.scene;
+    this.heroSkinSets = skinSets;
+    loaded++;
+    onProgress?.(`正在加载主角3D模型 (${loaded}/${total})...`);
+
+    // 2) Preload Enemy & Boss Designer-Toy Sprites
     await Promise.all(
       spriteIds.map(async (id) => {
         const url = resolveAssetUrl(id);
@@ -76,7 +106,7 @@ export class GameAssetLibrary {
       })
     );
 
-    // 2) Preload 4 3D Cover Props (crate, fuel barrel, uplink terminal, bio-vat)
+    // 3) Preload 4 3D Cover Props (crate, fuel barrel, uplink terminal, bio-vat)
     await Promise.all(
       propIds.map(async (id) => {
         const url = resolveAssetUrl(id);
@@ -87,7 +117,7 @@ export class GameAssetLibrary {
       })
     );
 
-    // 3) Preload 4 Zone Texture Packs
+    // 4) Preload 4 Zone Texture Packs
     const fallbackZone = ZONES[0];
     const fbFloorA = await this.loadTextureSafe(fallbackZone.floorAPath);
     const fbFloorB = await this.loadTextureSafe(fallbackZone.floorBPath);
@@ -115,6 +145,48 @@ export class GameAssetLibrary {
     onProgress?.("资源已就绪");
   }
 
+  private async preloadHeroSkinTextures(): Promise<Record<HeroSkinKey, HeroSkinTextureSet>> {
+    const loadGltfTex = async (path: string, fallbackHex: string): Promise<THREE.Texture> => {
+      const t = (await this.loadTextureSafe(path)) ?? this.makeFallbackTex(fallbackHex);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.flipY = false; // CRITICAL: glTF UV convention (matches Blender export_yup=True!)
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = 4;
+      t.needsUpdate = true;
+      return t;
+    };
+
+    const keys: HeroSkinKey[] = ["classic", "valkyrie", "phantom"];
+    const entries = await Promise.all(
+      keys.map(async (k): Promise<[HeroSkinKey, HeroSkinTextureSet]> => {
+        const base = `./assets/art/textures/hero/hero_rin`;
+        const [faceOpen, faceBlink, hair, dress] = await Promise.all([
+          loadGltfTex(`${base}_face_${k}.png`, "#fde0d4"),
+          loadGltfTex(`${base}_face_${k}_blink.png`, "#fde0d4"),
+          loadGltfTex(`${base}_hair_${k}.png`, "#efedf5"),
+          loadGltfTex(`${base}_dress_${k}.png`, "#201e29"),
+        ]);
+        hair.wrapS = THREE.RepeatWrapping;
+        dress.wrapS = THREE.RepeatWrapping;
+        const meta = HERO_SKIN_META[k];
+        return [
+          k,
+          {
+            faceOpen,
+            faceBlink,
+            hair,
+            dress,
+            clipHex: meta.clipHex,
+            tightsHex: meta.tightsHex,
+            auraHex: meta.auraHex,
+          },
+        ];
+      })
+    );
+    return Object.fromEntries(entries) as Record<HeroSkinKey, HeroSkinTextureSet>;
+  }
+
   public getZoneTextures(zoneId: string): ZoneTextureBundle {
     return (
       this.zoneTextures.get(zoneId) ??
@@ -124,6 +196,34 @@ export class GameAssetLibrary {
 
   public getSpriteTexture(assetId: string): THREE.Texture {
     return this.sprites.get(assetId) ?? this.makeFallbackTex("#a855f7");
+  }
+
+  public spawnHero3D(initialSkinId: string, initialWeaponId: string): Hero3DRig {
+    const glb = this.heroGlbScene ?? new THREE.Group();
+    const sets = this.heroSkinSets ?? {
+      classic: {
+        faceOpen: this.makeFallbackTex("#fde0d4"),
+        faceBlink: this.makeFallbackTex("#fde0d4"),
+        hair: this.makeFallbackTex("#efedf5"),
+        dress: this.makeFallbackTex("#201e29"),
+        ...HERO_SKIN_META.classic,
+      },
+      valkyrie: {
+        faceOpen: this.makeFallbackTex("#fde0d4"),
+        faceBlink: this.makeFallbackTex("#fde0d4"),
+        hair: this.makeFallbackTex("#f0f9ff"),
+        dress: this.makeFallbackTex("#2b4d6e"),
+        ...HERO_SKIN_META.valkyrie,
+      },
+      phantom: {
+        faceOpen: this.makeFallbackTex("#fde0d4"),
+        faceBlink: this.makeFallbackTex("#fde0d4"),
+        hair: this.makeFallbackTex("#f8fafc"),
+        dress: this.makeFallbackTex("#140b12"),
+        ...HERO_SKIN_META.phantom,
+      },
+    };
+    return createHero3DRig(glb, sets, initialSkinId, initialWeaponId);
   }
 
   public spawnUnitSprite(unit: UnitDef, overrideSpriteAssetId?: string, accentHex?: string): HD2DSpriteRig {

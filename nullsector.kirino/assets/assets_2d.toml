@@ -1144,3 +1144,220 @@ aspect_ratio = "1:1"
 
 
 
+
+# ---- 8. v0.6 Studio 3D Nendoroid Hero UV Textures (3 Skins x Face/Blink/Hair/Dress) ----
+[[asset]]
+id = "tex_hero_face_classic"
+name = "Seinorin 3D Face Albedo (Classic)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_face_classic.png"
+entity_ref = "skin.skin_unit07_classic"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "face"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_face_classic_blink"
+name = "Seinorin 3D Face Blink (Classic)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_face_classic_blink.png"
+entity_ref = "skin.skin_unit07_classic"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "blink"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_hair_classic"
+name = "Seinorin 3D Hair Ombre (Classic)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_hair_classic.png"
+entity_ref = "skin.skin_unit07_classic"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "hair"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_dress_classic"
+name = "Seinorin 3D Velvet Dress (Classic)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_dress_classic.png"
+entity_ref = "skin.skin_unit07_classic"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "dress"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 512
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_face_valkyrie"
+name = "Seinorin 3D Face Albedo (Valkyrie)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_face_valkyrie.png"
+entity_ref = "skin.skin_cryo_valkyrie"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "face"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_face_valkyrie_blink"
+name = "Seinorin 3D Face Blink (Valkyrie)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_face_valkyrie_blink.png"
+entity_ref = "skin.skin_cryo_valkyrie"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "blink"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_hair_valkyrie"
+name = "Seinorin 3D Hair Ombre (Valkyrie)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_hair_valkyrie.png"
+entity_ref = "skin.skin_cryo_valkyrie"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "hair"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_dress_valkyrie"
+name = "Seinorin 3D Velvet Dress (Valkyrie)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_dress_valkyrie.png"
+entity_ref = "skin.skin_cryo_valkyrie"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "dress"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 512
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_face_phantom"
+name = "Seinorin 3D Face Albedo (Phantom)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_face_phantom.png"
+entity_ref = "skin.skin_crimson_phantom"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "face"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_face_phantom_blink"
+name = "Seinorin 3D Face Blink (Phantom)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_face_phantom_blink.png"
+entity_ref = "skin.skin_crimson_phantom"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "blink"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_hair_phantom"
+name = "Seinorin 3D Hair Ombre (Phantom)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_hair_phantom.png"
+entity_ref = "skin.skin_crimson_phantom"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "hair"]
+[asset.budget]
+min_width_px = 1024
+max_width_px = 1024
+min_height_px = 1024
+max_height_px = 1024
+require_power_of_two = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "tex_hero_dress_phantom"
+name = "Seinorin 3D Velvet Dress (Phantom)"
+asset_kind = "2d"
+category = "texture"
+path = "art/textures/hero/hero_rin_dress_phantom.png"
+entity_ref = "skin.skin_crimson_phantom"
+license = "CC0-1.0"
+tags = ["texture", "hero-3d", "nendoroid", "dress"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+max_file_kb = 512
+aspect_ratio = "1:1"
