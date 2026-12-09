@@ -1,6 +1,5 @@
 /**
- * Strongly-typed accessors reading directly from Kirino Go's single source of truth (`KIRINO_DB`).
- * Never duplicate weapon/unit/zone stats in game code—edit `.kirino/entities/*.toml` and re-export.
+ * Kirino Go 单一事实源（KIRINO_DB）强类型访问层
  */
 
 import { KIRINO_DB, getElementMultiplier } from "../kirino/kirino.db";
@@ -56,6 +55,8 @@ export interface UnitDef {
   scoreValue: number;
   collisionRadius: number;
   assetId: string;
+  spriteAssetId: string;
+  spritePath: string;
   portraitPath: string;
   portraitHurtPath: string;
   portraitOverdrivePath: string;
@@ -141,6 +142,8 @@ export interface SkinDef {
   gunHex: string;
   auraHex: string;
   portraitPath: string;
+  spriteAssetId: string;
+  spritePath: string;
 }
 
 const assetById = new Map<string, string>();
@@ -167,6 +170,13 @@ function bool(e: KirinoEntity, key: string, fallback = false): boolean {
   return typeof v === "boolean" ? v : fallback;
 }
 
+export const ELEMENT_LABELS_ZH: Record<string, string> = {
+  kinetic: "动能",
+  arc: "电弧",
+  blaze: "灼热",
+  cryo: "极寒",
+};
+
 export const WEAPONS: WeaponDef[] = KIRINO_DB.entities
   .filter((e) => e.kind === "weapon")
   .map((e) => ({
@@ -174,7 +184,7 @@ export const WEAPONS: WeaponDef[] = KIRINO_DB.entities
     name: e.displayName,
     slot: num(e, "slot", 1),
     element: str(e, "element", "kinetic"),
-    fireMode: str(e, "fire_mode", "rapid_fire").replace(/_/g, " ").toUpperCase(),
+    fireMode: str(e, "fire_mode", "高速连射"),
     damage: num(e, "damage", 15),
     fireRate: num(e, "fire_rate", 4),
     pellets: Math.max(1, Math.round(num(e, "pellets", 1))),
@@ -251,19 +261,24 @@ export const META_UPGRADES: MetaUpgradeDef[] = KIRINO_DB.entities
 
 export const SKINS: SkinDef[] = KIRINO_DB.entities
   .filter((e) => e.kind === "skin")
-  .map((e) => ({
-    id: e.id,
-    name: e.displayName,
-    tagline: str(e, "tagline", ""),
-    coreCost: Math.round(num(e, "core_cost", 0)),
-    outfitHex: str(e, "outfit_hex", "#201e29"),
-    hairHex: str(e, "hair_hex", "#efedf5"),
-    tipHex: str(e, "tip_hex", "#b688f8"),
-    accentHex: str(e, "accent_hex", "#7c3aed"),
-    gunHex: str(e, "gun_hex", "#39424f"),
-    auraHex: str(e, "aura_hex", "#a855f7"),
-    portraitPath: resolveAssetUrl(str(e, "portrait_asset_id")),
-  }));
+  .map((e) => {
+    const spriteAssetId = str(e, "sprite_asset_id", "sprite_hero_rin_classic");
+    return {
+      id: e.id,
+      name: e.displayName,
+      tagline: str(e, "tagline", ""),
+      coreCost: Math.round(num(e, "core_cost", 0)),
+      outfitHex: str(e, "outfit_hex", "#201e29"),
+      hairHex: str(e, "hair_hex", "#efedf5"),
+      tipHex: str(e, "tip_hex", "#b688f8"),
+      accentHex: str(e, "accent_hex", "#7c3aed"),
+      gunHex: str(e, "gun_hex", "#39424f"),
+      auraHex: str(e, "aura_hex", "#a855f7"),
+      portraitPath: resolveAssetUrl(str(e, "portrait_asset_id")),
+      spriteAssetId,
+      spritePath: resolveAssetUrl(spriteAssetId),
+    };
+  });
 
 const medkitMech = KIRINO_DB.mechanics.find((m) => m.id === "implant_scrap_medkit");
 const siphonMech = KIRINO_DB.mechanics.find((m) => m.id === "implant_arc_siphon");
@@ -277,29 +292,34 @@ export const ECONOMY_RULES = {
 export const UNITS: Map<string, UnitDef> = new Map(
   KIRINO_DB.entities
     .filter((e) => e.kind === "unit")
-    .map((e) => [
-      e.id,
-      {
-        id: e.id,
-        name: e.displayName,
-        role: str(e, "role", "enemy"),
-        floorTier: num(e, "floor_tier", 1),
-        isBoss: num(e, "is_boss", 0) > 0,
-        element: str(e, "element", "kinetic"),
-        baseHp: num(e, "base_hp", 80),
-        baseEnergy: num(e, "base_energy", 100),
-        moveSpeed: num(e, "move_speed", 3.5),
-        chargeSpeed: num(e, "charge_speed", 12),
-        firePattern: str(e, "fire_pattern", "fan_3_burst"),
-        projectileColor: str(e, "projectile_color", "#fde047"),
-        scoreValue: num(e, "score_value", 150),
-        collisionRadius: num(e, "collision_radius", 0.45),
-        assetId: str(e, "asset_id"),
-        portraitPath: resolveAssetUrl(str(e, "portrait_asset_id")),
-        portraitHurtPath: resolveAssetUrl(str(e, "portrait_hurt_asset_id")),
-        portraitOverdrivePath: resolveAssetUrl(str(e, "portrait_overdrive_asset_id")),
-      },
-    ])
+    .map((e) => {
+      const spriteAssetId = str(e, "sprite_asset_id");
+      return [
+        e.id,
+        {
+          id: e.id,
+          name: e.displayName,
+          role: str(e, "role", "enemy"),
+          floorTier: num(e, "floor_tier", 1),
+          isBoss: num(e, "is_boss", 0) > 0,
+          element: str(e, "element", "kinetic"),
+          baseHp: num(e, "base_hp", 80),
+          baseEnergy: num(e, "base_energy", 100),
+          moveSpeed: num(e, "move_speed", 3.5),
+          chargeSpeed: num(e, "charge_speed", 12),
+          firePattern: str(e, "fire_pattern", "fan_3_burst"),
+          projectileColor: str(e, "projectile_color", "#fde047"),
+          scoreValue: num(e, "score_value", 150),
+          collisionRadius: num(e, "collision_radius", 0.45),
+          assetId: str(e, "asset_id"),
+          spriteAssetId,
+          spritePath: resolveAssetUrl(spriteAssetId),
+          portraitPath: resolveAssetUrl(str(e, "portrait_asset_id")),
+          portraitHurtPath: resolveAssetUrl(str(e, "portrait_hurt_asset_id")),
+          portraitOverdrivePath: resolveAssetUrl(str(e, "portrait_overdrive_asset_id")),
+        },
+      ];
+    })
 );
 
 export const ZONES: ZoneDef[] = KIRINO_DB.entities
@@ -308,9 +328,9 @@ export const ZONES: ZoneDef[] = KIRINO_DB.entities
     id: e.id,
     name: e.displayName,
     floorIndex: num(e, "floor_index", 1),
-    ambientHex: str(e, "ambient_hex", "#1b2c2e"),
-    accentHex: str(e, "accent_hex", "#34d399"),
-    fogHex: str(e, "fog_hex", "#0b1315"),
+    ambientHex: str(e, "ambient_hex", "#2a3b48"),
+    accentHex: str(e, "accent_hex", "#7dd3fc"),
+    fogHex: str(e, "fog_hex", "#121a24"),
     bgmBpm: num(e, "bgm_bpm", 112),
     conceptPath: resolveAssetUrl(str(e, "concept_asset_id")),
     floorAPath: resolveAssetUrl(str(e, "floor_a_asset_id")),
@@ -350,6 +370,14 @@ export function computeDamage(baseDamage: number, attackerEl: string, defenderEl
   return Math.round(baseDamage * getElementMultiplier(attackerEl, defenderEl));
 }
 
-export function all3dAssetIds(): string[] {
-  return KIRINO_DB.assets.filter((a) => a.assetKind === "3d").map((a) => a.id);
+export function all3dPropAssetIds(): string[] {
+  return KIRINO_DB.assets
+    .filter((a) => a.assetKind === "3d" && a.category === "prop")
+    .map((a) => a.id);
+}
+
+export function allSpriteAssetIds(): string[] {
+  return KIRINO_DB.assets
+    .filter((a) => a.assetKind === "2d" && a.category === "sprite")
+    .map((a) => a.id);
 }

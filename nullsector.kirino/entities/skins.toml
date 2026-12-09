@@ -1,10 +1,9 @@
-# NULLSECTOR v0.4 — Switchable Seinorin (Unit-07) Tactical Combat Skins
-# Transforms BOTH live 3D Blender mesh materials (via semantic material names) and HUD Portrait.
+# 主角星野凛（零七号）战术换装配置
 
 [[skin]]
 id = "skin_unit07_classic"
-name = "Unit-07 Classic"
-tagline = "Standard-issue obsidian gothic-tech rig & amethyst cyber-visor"
+name = "经典 · 紫罗兰黑裙"
+tagline = "原版丝绒暗黑连衣裙与银紫渐变短发"
 core_cost = 0
 outfit_hex = "#201e29"
 hair_hex = "#efedf5"
@@ -13,24 +12,26 @@ accent_hex = "#7c3aed"
 gun_hex = "#39424f"
 aura_hex = "#a855f7"
 portrait_asset_id = "portrait_hero_rin"
+sprite_asset_id = "sprite_hero_rin_classic"
 
 [[skin]]
 id = "skin_cryo_valkyrie"
-name = "Valkyrie Frost"
-tagline = "Glacier-white arctic assault dress & cryo-cyan optical suite"
+name = "冰霜女武神"
+tagline = "深海冰蓝礼服与冰晶青蓝渐变发梢"
 core_cost = 35
-outfit_hex = "#e2eef8"
+outfit_hex = "#2b4d6e"
 hair_hex = "#f0f9ff"
 tip_hex = "#38bdf8"
 accent_hex = "#06b6d4"
 gun_hex = "#475569"
 aura_hex = "#38bdf8"
 portrait_asset_id = "portrait_hero_rin_valkyrie"
+sprite_asset_id = "sprite_hero_rin_valkyrie"
 
 [[skin]]
 id = "skin_crimson_phantom"
-name = "Phantom Zero"
-tagline = "Stealth-ops obsidian trench coat & ruby-crimson overdrive piping"
+name = "幻影零号"
+tagline = "极夜潜行黑裙与绯红超频瞳光"
 core_cost = 45
 outfit_hex = "#140b12"
 hair_hex = "#f8fafc"
@@ -39,3 +40,4 @@ accent_hex = "#fb7185"
 gun_hex = "#7f1d1d"
 aura_hex = "#f43f5e"
 portrait_asset_id = "portrait_hero_rin_phantom"
+sprite_asset_id = "sprite_hero_rin_phantom"

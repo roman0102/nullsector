@@ -1,10 +1,10 @@
 [[weapon]]
 id = "hornet_smg"
-name = "HRN-09 Hornet"
+name = "大黄蜂冲锋枪"
 slot = 1
 tier = 1
 element = "kinetic"
-fire_mode = "rapid_fire"
+fire_mode = "高速连射"
 damage = 14
 fire_rate = 9.5
 pellets = 1
@@ -17,11 +17,11 @@ icon_asset_id = "icon_weapon_hornet"
 
 [[weapon]]
 id = "kestrel_rifle"
-name = "KST-44 Kestrel"
+name = "隼式电弧步枪"
 slot = 2
 tier = 2
 element = "arc"
-fire_mode = "burst_spread"
+fire_mode = "双联脉冲"
 damage = 24
 fire_rate = 4.8
 pellets = 2
@@ -34,11 +34,11 @@ icon_asset_id = "icon_weapon_kestrel"
 
 [[weapon]]
 id = "breaker_shotgun"
-name = "BRK-12 Breaker"
+name = "破阵炙炎霰弹"
 slot = 3
 tier = 2
 element = "blaze"
-fire_mode = "spread_shot"
+fire_mode = "扇面散射"
 damage = 18
 fire_rate = 1.7
 pellets = 7
@@ -51,11 +51,11 @@ icon_asset_id = "icon_weapon_breaker"
 
 [[weapon]]
 id = "lance_railgun"
-name = "LNC-X Lance"
+name = "长枪电磁轨道炮"
 slot = 4
 tier = 3
 element = "arc"
-fire_mode = "piercing_rail"
+fire_mode = "贯穿狙击"
 damage = 155
 fire_rate = 0.85
 pellets = 1
@@ -68,11 +68,11 @@ icon_asset_id = "icon_weapon_lance"
 
 [[weapon]]
 id = "cryo_smg"
-name = "VPR-7 Frostbite"
+name = "霜牙冰冻冲锋枪"
 slot = 5
 tier = 2
 element = "cryo"
-fire_mode = "rapid_freeze"
+fire_mode = "速射缓速"
 damage = 17
 fire_rate = 8.2
 pellets = 1
@@ -86,11 +86,11 @@ icon_asset_id = "icon_weapon_frostbite"
 
 [[weapon]]
 id = "nova_launcher"
-name = "NVA-04 Hellion"
+name = "地狱火等离子炮"
 slot = 6
 tier = 3
 element = "blaze"
-fire_mode = "plasma_mortar"
+fire_mode = "爆裂范围"
 damage = 115
 fire_rate = 1.25
 pellets = 1
@@ -101,4 +101,3 @@ projectile_speed = 21.0
 projectile_color = "#f97316"
 splash_radius_m = 3.4
 icon_asset_id = "icon_weapon_hellion"
-

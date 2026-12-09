@@ -1,25 +1,25 @@
-# Protagonist + Enemy Cast + Sector Boss
-# Every unit is bidirectionally bound to its Blender GLB (`asset_id`) for E06 verification.
+# 主角、敌方单位与扇区首领配置（Kirino Go E06 双向资产校验）
 
 [[unit]]
 id = "hero_rin"
-name = "Seinorin (Unit-07)"
+name = "星野凛 · 零七号"
 role = "player"
 floor_tier = 1
 is_boss = 0
 element = "kinetic"
 base_hp = 150
 base_energy = 100
-move_speed = 6.8
+move_speed = 7.4
 collision_radius = 0.42
 asset_id = "mesh_hero_rin"
+sprite_asset_id = "sprite_hero_rin_classic"
 portrait_asset_id = "portrait_hero_rin"
 portrait_hurt_asset_id = "portrait_hero_rin_hurt"
 portrait_overdrive_asset_id = "portrait_hero_rin_overdrive"
 
 [[unit]]
 id = "enemy_warden"
-name = "Warden Trooper"
+name = "圣盾卫兵"
 role = "enemy"
 floor_tier = 1
 is_boss = 0
@@ -31,10 +31,11 @@ projectile_color = "#fde047"
 score_value = 180
 collision_radius = 0.45
 asset_id = "mesh_enemy_warden"
+sprite_asset_id = "sprite_enemy_warden"
 
 [[unit]]
 id = "enemy_skitter"
-name = "Skitter Crawler"
+name = "脉冲蛛机"
 role = "enemy"
 floor_tier = 1
 is_boss = 0
@@ -46,10 +47,11 @@ projectile_color = "#34d399"
 score_value = 110
 collision_radius = 0.40
 asset_id = "mesh_enemy_skitter"
+sprite_asset_id = "sprite_enemy_skitter"
 
 [[unit]]
 id = "enemy_kite"
-name = "Kite Recon Orb"
+name = "鸢影浮游机"
 role = "enemy"
 floor_tier = 2
 is_boss = 0
@@ -61,10 +63,11 @@ projectile_color = "#38bdf8"
 score_value = 210
 collision_radius = 0.46
 asset_id = "mesh_enemy_kite"
+sprite_asset_id = "sprite_enemy_kite"
 
 [[unit]]
 id = "enemy_ox_mech"
-name = "OX-44 Loader Mech"
+name = "重装牛魔机甲"
 role = "enemy"
 floor_tier = 3
 is_boss = 0
@@ -76,10 +79,11 @@ projectile_color = "#fb923c"
 score_value = 460
 collision_radius = 0.78
 asset_id = "mesh_enemy_ox_mech"
+sprite_asset_id = "sprite_enemy_ox_mech"
 
 [[unit]]
 id = "enemy_ram"
-name = "Champion Ram"
+name = "破城重盾兵"
 role = "elite"
 floor_tier = 3
 is_boss = 0
@@ -92,10 +96,11 @@ projectile_color = "#facc15"
 score_value = 620
 collision_radius = 0.72
 asset_id = "mesh_enemy_ram"
+sprite_asset_id = "sprite_enemy_ram"
 
 [[unit]]
 id = "enemy_hollow_blade"
-name = "Hollow Doll"
+name = "赤刃影忍"
 role = "enemy"
 floor_tier = 2
 is_boss = 0
@@ -107,10 +112,11 @@ projectile_color = "#f43f5e"
 score_value = 290
 collision_radius = 0.44
 asset_id = "mesh_enemy_hollow_blade"
+sprite_asset_id = "sprite_enemy_hollow_blade"
 
 [[unit]]
 id = "boss_matriarch"
-name = "THE MATRIARCH"
+name = "主脑 · 母体"
 role = "boss"
 floor_tier = 4
 is_boss = 1
@@ -122,10 +128,11 @@ projectile_color = "#c084fc"
 score_value = 3500
 collision_radius = 1.05
 asset_id = "mesh_boss_matriarch"
+sprite_asset_id = "sprite_boss_matriarch"
 
 [[unit]]
 id = "enemy_sniper"
-name = "Specter Rail-Sniper"
+name = "幽灵电磁狙击手"
 role = "enemy"
 floor_tier = 2
 is_boss = 0
@@ -137,10 +144,11 @@ projectile_color = "#38bdf8"
 score_value = 340
 collision_radius = 0.44
 asset_id = "mesh_enemy_sniper"
+sprite_asset_id = "sprite_enemy_sniper"
 
 [[unit]]
 id = "enemy_pyro"
-name = "Cinder Flame-Trooper"
+name = "炽焰喷火兵"
 role = "enemy"
 floor_tier = 2
 is_boss = 0
@@ -152,10 +160,11 @@ projectile_color = "#fb923c"
 score_value = 390
 collision_radius = 0.54
 asset_id = "mesh_enemy_pyro"
+sprite_asset_id = "sprite_enemy_pyro"
 
 [[unit]]
 id = "boss_kurogane"
-name = "KUROGANE · MARKET SHOGUN"
+name = "黑钢 · 暗市将军"
 role = "midboss"
 floor_tier = 2
 is_boss = 1
@@ -168,10 +177,11 @@ projectile_color = "#38bdf8"
 score_value = 1850
 collision_radius = 0.85
 asset_id = "mesh_boss_kurogane"
+sprite_asset_id = "sprite_boss_kurogane"
 
 [[unit]]
 id = "boss_vermilion"
-name = "VERMILION · BIO-HYDRA MECH"
+name = "赤炼 · 生化九头蛇"
 role = "midboss"
 floor_tier = 3
 is_boss = 1
@@ -183,5 +193,4 @@ projectile_color = "#fb923c"
 score_value = 2400
 collision_radius = 1.15
 asset_id = "mesh_boss_vermilion"
-
-
+sprite_asset_id = "sprite_boss_vermilion"

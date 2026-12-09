@@ -1,9 +1,8 @@
-# NULLSECTOR v0.4 — Persistent Core Lab Meta-Progression Upgrades
-# Purchased with Data Cores earned across runs; saved locally and verified by Kirino Go E06.
+# 局外核心实验室永久强化配置
 
 [[meta_upgrade]]
 id = "meta_hull_plating"
-name = "Aegis Hull Plating"
+name = "神盾装甲镀层"
 category = "defense"
 accent_hex = "#34d399"
 max_rank = 5
@@ -14,7 +13,7 @@ icon_asset_id = "icon_meta_hull"
 
 [[meta_upgrade]]
 id = "meta_weapon_calib"
-name = "Ballistic Overclock"
+name = "弹道超频校准"
 category = "offense"
 accent_hex = "#f59e0b"
 max_rank = 5
@@ -25,7 +24,7 @@ icon_asset_id = "icon_meta_damage"
 
 [[meta_upgrade]]
 id = "meta_dash_thrusters"
-name = "Phase Thruster Array"
+name = "相位推进引擎"
 category = "mobility"
 accent_hex = "#38bdf8"
 max_rank = 4
@@ -37,7 +36,7 @@ icon_asset_id = "icon_meta_dash"
 
 [[meta_upgrade]]
 id = "meta_scrap_salvager"
-name = "Salvage Magnet Core"
+name = "磁力回收核心"
 category = "economy"
 accent_hex = "#facc15"
 max_rank = 4

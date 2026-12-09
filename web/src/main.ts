@@ -22,13 +22,14 @@ async function boot() {
   const elFloorCode = document.getElementById("hud-floor-code")!;
   const elZoneName = document.getElementById("hud-zone-name")!;
   const elObjective = document.getElementById("hud-objective")!;
-  const elStatusText = document.getElementById("hud-status-text")!;
+  const elUplinkBar = document.getElementById("hud-uplink-bar")!;
+  const elUplinkPct = document.getElementById("hud-uplink-pct")!;
+  const elUplinkFill = document.getElementById("hud-uplink-fill") as HTMLElement;
   const elAlert = document.getElementById("hud-alert")!;
   const elAlertTitle = document.getElementById("hud-alert-title")!;
   const elAlertSub = document.getElementById("hud-alert-sub")!;
   const elRadio = document.getElementById("hud-radio")!;
   const elRadioText = document.getElementById("hud-radio-text")!;
-  const sectorButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".sector-pill[data-floor]"));
 
   btnStart.disabled = true;
   btnBoss.disabled = true;
@@ -45,10 +46,17 @@ async function boot() {
   let radioTimer = 0;
 
   const engine = new NullsectorEngine(canvas, minimap, assets, {
-    onStatus(text) {
-      elStatusText.textContent = text;
+    onObjective(text) {
+      elObjective.textContent = text;
     },
-    onAlert(title, sub, durationSec = 2.6) {
+    onUplinkProgress(pct, visible) {
+      elUplinkBar.classList.toggle("hidden", !visible);
+      if (visible) {
+        elUplinkPct.textContent = `${pct}%`;
+        elUplinkFill.style.width = `${pct}%`;
+      }
+    },
+    onAlert(title, sub, durationSec = 2.4) {
       elAlertTitle.textContent = title;
       elAlertSub.textContent = sub;
       elAlert.classList.remove("hidden");
@@ -59,35 +67,32 @@ async function boot() {
       elRadioText.textContent = text;
       elRadio.classList.remove("hidden");
       window.clearTimeout(radioTimer);
-      radioTimer = window.setTimeout(() => elRadio.classList.add("hidden"), 6500);
+      radioTimer = window.setTimeout(() => elRadio.classList.add("hidden"), 5500);
     },
     onFloorChanged(zone: ZoneDef) {
       elFloorCode.textContent = `B${zone.floorIndex}`;
-      elZoneName.textContent = zone.name.replace(/^B\d+\s*·\s*/i, "").toUpperCase();
+      elZoneName.textContent = zone.name.replace(/^B\d+\s*·\s*/i, "");
       elObjective.textContent =
         zone.floorIndex === 4
-          ? "DEFEAT THE MATRIARCH & EXTRACT"
+          ? "击败主脑「母体」并撤离"
           : zone.floorIndex === 3
-            ? "HOLD UPLINK · DEFEAT BIO-HYDRA MECH"
+            ? "占领中继并击败「赤炼」"
             : zone.floorIndex === 2
-              ? "HOLD UPLINK · DEFEAT SHOGUN KUROGANE"
-              : "HOLD THE UPLINK RING TO UNLOCK LIFT";
-      sectorButtons.forEach((b) =>
-        b.classList.toggle("active", Number(b.dataset.floor) === zone.floorIndex)
-      );
+              ? "占领中继并击败「黑钢」"
+              : "占领中继终端以开启电梯";
     },
     onGameEnd(victory, score, kills, floorIdx) {
       const eyebrow = document.getElementById("end-eyebrow")!;
       const title = document.getElementById("end-title")!;
       const stats = document.getElementById("end-stats")!;
-      eyebrow.textContent = victory ? "CORE NEUTRALIZED · SIGNAL CLEAR" : "UNIT-07 OFFLINE";
-      title.textContent = victory ? "OPERATION COMPLETE" : "SIGNAL LOST";
-      stats.textContent = `Reached Sector B${floorIdx} · ${kills} Hostiles Eliminated · Final Score ${score.toLocaleString()} · Data Cores Banked: ${engine.getDataCores()}`;
+      eyebrow.textContent = victory ? "扇区净化完成" : "机体失联";
+      title.textContent = victory ? "行动成功" : "行动中止";
+      stats.textContent = `抵达 B${floorIdx} 层 · 击破 ${kills} 个目标 · 得分 ${score.toLocaleString()} · 当前数据核心 ${engine.getDataCores()}`;
       endOverlay.classList.remove("hidden");
     },
   });
 
-  // Expose debug handle for automated QA verification
+  // 调试/质检句柄
   (window as unknown as { __NULLSECTOR__: NullsectorEngine }).__NULLSECTOR__ = engine;
 
   const launch = (floorNum: number) => {
@@ -107,11 +112,8 @@ async function boot() {
   btnEndLab.addEventListener("click", () => engine.openMetaLab());
   btnMute.addEventListener("click", () => {
     const m = engine.toggleMute();
-    btnMute.textContent = m ? "SFX OFF" : "SFX ON";
+    btnMute.textContent = m ? "音效 关" : "音效 开";
   });
-  sectorButtons.forEach((b) =>
-    b.addEventListener("click", () => engine.jumpToFloor(Number(b.dataset.floor)))
-  );
 }
 
 void boot();

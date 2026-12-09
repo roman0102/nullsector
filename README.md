@@ -1,78 +1,44 @@
-# NULLSECTOR v0.4 — Sovereign Expansion
+# 零号扇区 · NULLSECTOR v0.5（HD-2D 潮玩赛博重构版）
 
-**Play Live in Browser (GitHub Pages):** https://roman0102.github.io/nullsector/
+**在线直玩（GitHub Pages HTTPS）：** https://roman0102.github.io/nullsector/
 
-1990s Japanese cyberpunk anime OVA top-down bullet-hell roguelite starring **Seinorin (Unit-07)**, built with a zero-hallucination **Kirino Go v0.6.0 × Blender 4.0 × OpenAI / Google Nano Banana 3 × Three.js + TypeScript** production pipeline.
+基于 **Kirino Go v0.6.0（E01–E06 单一事实源）× Nano Banana 3（HD-2D 盲盒潮玩多向角色）× Three.js + TypeScript + 程序化 Web Audio** 打造的俯视角赛博弹幕肉鸽游戏。
 
 ---
 
-## Controls
+## v0.5 美术与手感重构亮点
 
-| Key / Input | Action |
+- **主角「星野凛」完整 8 方向 360° HD-2D 潮玩造型**：
+  - 以原画设定图直出 5 视角实绘 + 左右镜像 = 完整 8 方向待机与 8 方向奔跑双帧（`2560×1024` 精准基线对齐图集），支持 **经典紫罗兰黑裙 / 冰霜女武神 / 幻影零号** 3 套实时换装。
+  - 全员 8 种敌兵 + 3 大首领（**黑钢·暗市将军** / **赤炼·生化九头蛇** / **主脑·母体**）全面升级为盲盒潮玩手办风格 HD-2D 角色。
+- **3D 赛博光影场景与后处理**：
+  - 废弃裸无光 Shader，升级为接收实时 `PCFSoftShadowMap` 投影与动态点光源的 **PBR 混合地砖/墙面 + `InstancedMesh` 批处理建筑 + 发光霓虹修边灯带 + 柔和半分辨率 `UnrealBloom` 泛光 + 拉近 45° 潮玩微缩镜头**。
+- **零溜冰丝滑手感与真转身**：
+  - 修复开火锁死脚步动画问题，实现奔跑与射击后坐力解耦；全局窗口鼠标瞄准 + 纯 `WASD` 自动转身 + 地面瞄准光环与激光虚线 + 脚步微尘 + `Shift` 相位冲刺霓虹残影 + 紧跟不拖尾镜头。
+- **全简体中文极简界面**：
+  - 彻底清理英文与工程注释，移除调试按钮，保留极简毛玻璃中文 HUD、芯片终端与核心实验室。
+
+---
+
+## 操作键位
+
+| 按键 | 功能 |
 |---|---|
-| `W A S D` | Move Seinorin (8-way smooth locomotion) |
-| `Mouse Move` | Aim cursor |
-| `Left Click` (hold) | Fire active weapon |
-| `1` – `6` | Switch weapon (`Pulse`, `Rail`, `Scatter`, `Arc`, `VPR-7 Frostbite`, `NVA-04 Hellion`) |
-| `Shift` | **Phase Dodge Dash** (`0.22s` burst + i-frames + afterimage trail) |
-| `Q` / `E` / `Space` | Active skills (`Arc Slash`, `EMP Pulse`, `OVERDRIVE` time-slow) |
-| `TAB` | Open **Implant Terminal** (6 stackable roguelite cyber-mods) |
-| `L` | Open **Core Lab** (persistent Meta Upgrades + switchable Seinorin 3D Tactical Skins) |
+| `W A S D` | 八向移动（纯键盘跑图自动转身） |
+| `鼠标移动 + 左键` | 360° 瞄准与射击 |
+| `1` – `6` | 切换 6 把武器（大黄蜂 / 隼式 / 破阵 / 长枪 / 霜牙 / 地狱火） |
+| `Shift` | 相位冲刺闪避（无敌帧 + 霓虹残影） |
+| `Q` / `E` / `空格` | 连锁电弧 / 爆燃冲击 / 超频时刻 |
+| `TAB` | 打开武装芯片终端 |
+| `L` | 打开核心实验室（永久强化 & 换装） |
 
 ---
 
-## Highlights (v0.4 Sovereign Expansion)
-
-- **4 Procedural Cyberpunk Sectors (`B1 -> B4`)**:
-  - **B1** Metro Transit Slums → **B2** Neon Black Market (**Mid-Boss: KUROGANE · Market Shogun**) → **B3** Bio-Vat Hydroponics (**Mid-Boss: VERMILION · Bio-Hydra Mech**) → **B4** Sovereign Data Core (**Final Boss: MATRIARCH · Sovereign AI**).
-- **6 Firearms & 6 Stackable Implants**:
-  - Including `VPR-7 Frostbite` (Cryo SMG, `-42%` chill slow) and `NVA-04 Hellion` (Plasma Mortar splash + burn DoT), plus `Cryo Stabilizer` & `Nano-Leech Matrix`.
-- **Persistent Core Lab & Live 3D Skins (`localStorage`)**:
-  - Spend earned **DATA CORES** on permanent upgrades (`Aegis Hull`, `Ballistic Overclock`, `Phase Thruster`, `Salvage Magnet`) and swap Seinorin's 3D armor + HUD portrait between **Unit-07 Classic**, **Valkyrie Frost**, and **Phantom Zero**.
-- **65 / 65 Kirino Go E01–E06 Verified Assets**:
-  - **16 rigged Blender 4.0 GLBs** (`idle`/`run`/`attack` glTF clips, cel shading + inverted-hull ink outlines).
-  - **49 2D assets** (32 OpenAI style-locked textures/concepts/icons + 17 Google Nano Banana 3 transparent RGBA HUD portraits, boss emblems & UI icons).
-- **100% Procedural Web Audio**:
-  - Zero-dependency 90s cyberpunk synth SFX, 4-zone adaptive BGM, and Overdrive audio ducking.
-
----
-
-## Architecture
-
-- [`nullsector.kirino/`](nullsector.kirino/) — **Kirino Go v0.6.0 Single Source of Truth (`E01`–`E06`)**:
-  - `constitution.toml` — Element matrix (`kinetic`/`arc`/`blaze`/`cryo`), DPS/HP curves & `egglog` infinite resource loop proof.
-  - `entities/` — 43 typed entities across `weapons.toml`, `skills.toml`, `units.toml`, `zones.toml`, `props.toml`, `implants.toml`, `meta_upgrades.toml`, and `skins.toml`.
-  - `mechanics/combat_economy.toml` & `story/sector_flow.toml` — Verified acyclic economy & `B1 -> B4` FSM progression.
-  - `assets/assets_3d.toml` & `assets/assets_2d.toml` — `65 / 65 [PASS]` E06 asset registry.
-  - `blender/kirino_rig_dsl.py` + `blender/build_cast.py` — Parametric Blender 4.x rig & glTF animation compiler.
-- [`web/`](web/) — **Three.js + TypeScript + Vite** playable runtime (`npm install && npm run dev`).
-- [`tools/`](tools/) — Dual-engine 2D asset CLI (`gen_art.py` / `gen_openai_art.py` supporting `--provider auto | nano-banana-3 | openai`) & contact sheet generators.
-
----
-
-## Local Development
+## 本地运行与构建
 
 ```bash
-# Run playable Three.js game locally
 cd web
 npm install
-npm run dev
-
-# Build production static bundle (web/dist/)
-npm run build
-```
-
-### Rebuilding Assets & Running Kirino Go Compiler Gates
-
-```bash
-# Rebuild all 16 rigged 3D GLBs (.glb + .blend) via headless Blender 4.x
-blender --background --python nullsector.kirino/blender/build_cast.py
-
-# Verify E01–E06 rules, FSM & 65 assets (<10 ms)
-kirino verify nullsector.kirino
-kirino asset list nullsector.kirino
-
-# Sync TypeScript DB & run 3-phase E05 delivery audit
-kirino export --target typescript nullsector.kirino
-kirino audit-engine nullsector.kirino --ts web --build-dir web/dist
+npm run dev    # 本地开发预览
+npm run build  # 生成生产静态包 web/dist/
 ```

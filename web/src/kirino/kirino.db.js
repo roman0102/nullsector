@@ -45,7 +45,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "mod_spread_rounds",
-      "displayName": "Spread Matrix",
+      "displayName": "多重散射矩阵",
       "kind": "implant",
       "level": 1,
       "rarity": "common",
@@ -58,7 +58,7 @@ export const KIRINO_DB = deepFreeze({
         "extra_pellets": 2.0,
         "icon_asset_id": "icon_mod_spread",
         "id": "mod_spread_rounds",
-        "name": "Spread Matrix",
+        "name": "多重散射矩阵",
         "scrap_cost": 90.0,
         "slot": "weapon_mod",
         "spread_bonus_deg": 6.0
@@ -67,7 +67,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "mod_blaze_rounds",
-      "displayName": "Blaze Rounds",
+      "displayName": "炽炎燃烧弹头",
       "kind": "implant",
       "level": 1,
       "rarity": "common",
@@ -81,7 +81,7 @@ export const KIRINO_DB = deepFreeze({
         "element": "blaze",
         "icon_asset_id": "icon_mod_blaze",
         "id": "mod_blaze_rounds",
-        "name": "Blaze Rounds",
+        "name": "炽炎燃烧弹头",
         "scrap_cost": 120.0,
         "slot": "weapon_mod"
       },
@@ -89,7 +89,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "mod_salt_rounds",
-      "displayName": "Salt Armor-Pierce",
+      "displayName": "穿甲贯穿核心",
       "kind": "implant",
       "level": 1,
       "rarity": "common",
@@ -102,7 +102,7 @@ export const KIRINO_DB = deepFreeze({
         "element": "arc",
         "icon_asset_id": "icon_mod_salt",
         "id": "mod_salt_rounds",
-        "name": "Salt Armor-Pierce",
+        "name": "穿甲贯穿核心",
         "pierce_count": 1.0,
         "scrap_cost": 135.0,
         "slot": "weapon_mod"
@@ -111,7 +111,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "mod_capacitor_bank",
-      "displayName": "Capacitor Bank",
+      "displayName": "超导电容阵列",
       "kind": "implant",
       "level": 1,
       "rarity": "common",
@@ -124,7 +124,7 @@ export const KIRINO_DB = deepFreeze({
         "icon_asset_id": "icon_mod_capacitor",
         "id": "mod_capacitor_bank",
         "max_energy_bonus": 35.0,
-        "name": "Capacitor Bank",
+        "name": "超导电容阵列",
         "scrap_cost": 140.0,
         "slot": "cyber_implant"
       },
@@ -132,7 +132,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "mod_cryo_core",
-      "displayName": "Cryo Stabilizer",
+      "displayName": "极寒稳定芯片",
       "kind": "implant",
       "level": 1,
       "rarity": "common",
@@ -144,7 +144,7 @@ export const KIRINO_DB = deepFreeze({
         "element": "cryo",
         "icon_asset_id": "icon_mod_cryo",
         "id": "mod_cryo_core",
-        "name": "Cryo Stabilizer",
+        "name": "极寒稳定芯片",
         "scrap_cost": 115.0,
         "slot": "weapon_mod",
         "slow_duration_sec": 2.6,
@@ -154,7 +154,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "mod_vamp_siphon",
-      "displayName": "Nano-Leech Matrix",
+      "displayName": "纳米汲取模块",
       "kind": "implant",
       "level": 1,
       "rarity": "common",
@@ -167,7 +167,7 @@ export const KIRINO_DB = deepFreeze({
         "id": "mod_vamp_siphon",
         "kill_heal_hp": 4.0,
         "move_speed_mult": 1.15,
-        "name": "Nano-Leech Matrix",
+        "name": "纳米汲取模块",
         "scrap_cost": 150.0,
         "slot": "cyber_implant"
       },
@@ -175,7 +175,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "meta_hull_plating",
-      "displayName": "Aegis Hull Plating",
+      "displayName": "神盾装甲镀层",
       "kind": "meta_upgrade",
       "level": 1,
       "rarity": "common",
@@ -191,13 +191,13 @@ export const KIRINO_DB = deepFreeze({
         "icon_asset_id": "icon_meta_hull",
         "id": "meta_hull_plating",
         "max_rank": 5.0,
-        "name": "Aegis Hull Plating"
+        "name": "神盾装甲镀层"
       },
       "computed": {}
     },
     {
       "id": "meta_weapon_calib",
-      "displayName": "Ballistic Overclock",
+      "displayName": "弹道超频校准",
       "kind": "meta_upgrade",
       "level": 1,
       "rarity": "common",
@@ -213,13 +213,13 @@ export const KIRINO_DB = deepFreeze({
         "icon_asset_id": "icon_meta_damage",
         "id": "meta_weapon_calib",
         "max_rank": 5.0,
-        "name": "Ballistic Overclock"
+        "name": "弹道超频校准"
       },
       "computed": {}
     },
     {
       "id": "meta_dash_thrusters",
-      "displayName": "Phase Thruster Array",
+      "displayName": "相位推进引擎",
       "kind": "meta_upgrade",
       "level": 1,
       "rarity": "common",
@@ -236,13 +236,13 @@ export const KIRINO_DB = deepFreeze({
         "icon_asset_id": "icon_meta_dash",
         "id": "meta_dash_thrusters",
         "max_rank": 4.0,
-        "name": "Phase Thruster Array"
+        "name": "相位推进引擎"
       },
       "computed": {}
     },
     {
       "id": "meta_scrap_salvager",
-      "displayName": "Salvage Magnet Core",
+      "displayName": "磁力回收核心",
       "kind": "meta_upgrade",
       "level": 1,
       "rarity": "common",
@@ -259,13 +259,13 @@ export const KIRINO_DB = deepFreeze({
         "icon_asset_id": "icon_meta_salvage",
         "id": "meta_scrap_salvager",
         "max_rank": 4.0,
-        "name": "Salvage Magnet Core"
+        "name": "磁力回收核心"
       },
       "computed": {}
     },
     {
       "id": "skill_arc",
-      "displayName": "ARC CHAIN",
+      "displayName": "连锁电弧",
       "kind": "skill",
       "level": 1,
       "rarity": "common",
@@ -281,14 +281,14 @@ export const KIRINO_DB = deepFreeze({
         "hotkey": "Q",
         "icon_asset_id": "icon_skill_arc",
         "id": "skill_arc",
-        "name": "ARC CHAIN",
+        "name": "连锁电弧",
         "radius_m": 7.5
       },
       "computed": {}
     },
     {
       "id": "skill_flare",
-      "displayName": "FLARE BURST",
+      "displayName": "爆燃冲击",
       "kind": "skill",
       "level": 1,
       "rarity": "common",
@@ -303,7 +303,7 @@ export const KIRINO_DB = deepFreeze({
         "hotkey": "E",
         "icon_asset_id": "icon_skill_flare",
         "id": "skill_flare",
-        "name": "FLARE BURST",
+        "name": "爆燃冲击",
         "radius_m": 5.2,
         "stun_sec": 1.4
       },
@@ -311,7 +311,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "skill_overdrive",
-      "displayName": "OVERDRIVE",
+      "displayName": "超频时刻",
       "kind": "skill",
       "level": 1,
       "rarity": "common",
@@ -327,14 +327,14 @@ export const KIRINO_DB = deepFreeze({
         "hotkey": "SPACE",
         "icon_asset_id": "icon_skill_overdrive",
         "id": "skill_overdrive",
-        "name": "OVERDRIVE",
+        "name": "超频时刻",
         "radius_m": 9.0
       },
       "computed": {}
     },
     {
       "id": "skin_unit07_classic",
-      "displayName": "Unit-07 Classic",
+      "displayName": "经典 · 紫罗兰黑裙",
       "kind": "skin",
       "level": 1,
       "rarity": "common",
@@ -348,17 +348,18 @@ export const KIRINO_DB = deepFreeze({
         "gun_hex": "#39424f",
         "hair_hex": "#efedf5",
         "id": "skin_unit07_classic",
-        "name": "Unit-07 Classic",
+        "name": "经典 · 紫罗兰黑裙",
         "outfit_hex": "#201e29",
         "portrait_asset_id": "portrait_hero_rin",
-        "tagline": "Standard-issue obsidian gothic-tech rig & amethyst cyber-visor",
+        "sprite_asset_id": "sprite_hero_rin_classic",
+        "tagline": "原版丝绒暗黑连衣裙与银紫渐变短发",
         "tip_hex": "#b688f8"
       },
       "computed": {}
     },
     {
       "id": "skin_cryo_valkyrie",
-      "displayName": "Valkyrie Frost",
+      "displayName": "冰霜女武神",
       "kind": "skin",
       "level": 1,
       "rarity": "common",
@@ -372,17 +373,18 @@ export const KIRINO_DB = deepFreeze({
         "gun_hex": "#475569",
         "hair_hex": "#f0f9ff",
         "id": "skin_cryo_valkyrie",
-        "name": "Valkyrie Frost",
-        "outfit_hex": "#e2eef8",
+        "name": "冰霜女武神",
+        "outfit_hex": "#2b4d6e",
         "portrait_asset_id": "portrait_hero_rin_valkyrie",
-        "tagline": "Glacier-white arctic assault dress & cryo-cyan optical suite",
+        "sprite_asset_id": "sprite_hero_rin_valkyrie",
+        "tagline": "深海冰蓝礼服与冰晶青蓝渐变发梢",
         "tip_hex": "#38bdf8"
       },
       "computed": {}
     },
     {
       "id": "skin_crimson_phantom",
-      "displayName": "Phantom Zero",
+      "displayName": "幻影零号",
       "kind": "skin",
       "level": 1,
       "rarity": "common",
@@ -396,17 +398,18 @@ export const KIRINO_DB = deepFreeze({
         "gun_hex": "#7f1d1d",
         "hair_hex": "#f8fafc",
         "id": "skin_crimson_phantom",
-        "name": "Phantom Zero",
+        "name": "幻影零号",
         "outfit_hex": "#140b12",
         "portrait_asset_id": "portrait_hero_rin_phantom",
-        "tagline": "Stealth-ops obsidian trench coat & ruby-crimson overdrive piping",
+        "sprite_asset_id": "sprite_hero_rin_phantom",
+        "tagline": "极夜潜行黑裙与绯红超频瞳光",
         "tip_hex": "#f43f5e"
       },
       "computed": {}
     },
     {
       "id": "hero_rin",
-      "displayName": "Seinorin (Unit-07)",
+      "displayName": "星野凛 · 零七号",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -422,12 +425,13 @@ export const KIRINO_DB = deepFreeze({
         "floor_tier": 1.0,
         "id": "hero_rin",
         "is_boss": 0.0,
-        "move_speed": 6.8,
-        "name": "Seinorin (Unit-07)",
+        "move_speed": 7.4,
+        "name": "星野凛 · 零七号",
         "portrait_asset_id": "portrait_hero_rin",
         "portrait_hurt_asset_id": "portrait_hero_rin_hurt",
         "portrait_overdrive_asset_id": "portrait_hero_rin_overdrive",
-        "role": "player"
+        "role": "player",
+        "sprite_asset_id": "sprite_hero_rin_classic"
       },
       "computed": {
         "enemy_threat_budget": 83.0,
@@ -436,7 +440,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "enemy_warden",
-      "displayName": "Warden Trooper",
+      "displayName": "圣盾卫兵",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -453,10 +457,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "enemy_warden",
         "is_boss": 0.0,
         "move_speed": 3.4,
-        "name": "Warden Trooper",
+        "name": "圣盾卫兵",
         "projectile_color": "#fde047",
         "role": "enemy",
-        "score_value": 180.0
+        "score_value": 180.0,
+        "sprite_asset_id": "sprite_enemy_warden"
       },
       "computed": {
         "enemy_threat_budget": 83.0,
@@ -465,7 +470,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "enemy_skitter",
-      "displayName": "Skitter Crawler",
+      "displayName": "脉冲蛛机",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -482,10 +487,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "enemy_skitter",
         "is_boss": 0.0,
         "move_speed": 5.4,
-        "name": "Skitter Crawler",
+        "name": "脉冲蛛机",
         "projectile_color": "#34d399",
         "role": "enemy",
-        "score_value": 110.0
+        "score_value": 110.0,
+        "sprite_asset_id": "sprite_enemy_skitter"
       },
       "computed": {
         "enemy_threat_budget": 83.0,
@@ -494,7 +500,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "enemy_kite",
-      "displayName": "Kite Recon Orb",
+      "displayName": "鸢影浮游机",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -511,10 +517,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "enemy_kite",
         "is_boss": 0.0,
         "move_speed": 4.2,
-        "name": "Kite Recon Orb",
+        "name": "鸢影浮游机",
         "projectile_color": "#38bdf8",
         "role": "enemy",
-        "score_value": 210.0
+        "score_value": 210.0,
+        "sprite_asset_id": "sprite_enemy_kite"
       },
       "computed": {
         "enemy_threat_budget": 121.0,
@@ -523,7 +530,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "enemy_ox_mech",
-      "displayName": "OX-44 Loader Mech",
+      "displayName": "重装牛魔机甲",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -540,10 +547,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "enemy_ox_mech",
         "is_boss": 0.0,
         "move_speed": 2.1,
-        "name": "OX-44 Loader Mech",
+        "name": "重装牛魔机甲",
         "projectile_color": "#fb923c",
         "role": "enemy",
-        "score_value": 460.0
+        "score_value": 460.0,
+        "sprite_asset_id": "sprite_enemy_ox_mech"
       },
       "computed": {
         "enemy_threat_budget": 159.0,
@@ -552,7 +560,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "enemy_ram",
-      "displayName": "Champion Ram",
+      "displayName": "破城重盾兵",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -570,10 +578,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "enemy_ram",
         "is_boss": 0.0,
         "move_speed": 3.0,
-        "name": "Champion Ram",
+        "name": "破城重盾兵",
         "projectile_color": "#facc15",
         "role": "elite",
-        "score_value": 620.0
+        "score_value": 620.0,
+        "sprite_asset_id": "sprite_enemy_ram"
       },
       "computed": {
         "enemy_threat_budget": 159.0,
@@ -582,7 +591,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "enemy_hollow_blade",
-      "displayName": "Hollow Doll",
+      "displayName": "赤刃影忍",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -599,10 +608,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "enemy_hollow_blade",
         "is_boss": 0.0,
         "move_speed": 5.0,
-        "name": "Hollow Doll",
+        "name": "赤刃影忍",
         "projectile_color": "#f43f5e",
         "role": "enemy",
-        "score_value": 290.0
+        "score_value": 290.0,
+        "sprite_asset_id": "sprite_enemy_hollow_blade"
       },
       "computed": {
         "enemy_threat_budget": 121.0,
@@ -611,7 +621,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "boss_matriarch",
-      "displayName": "THE MATRIARCH",
+      "displayName": "主脑 · 母体",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -628,10 +638,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "boss_matriarch",
         "is_boss": 1.0,
         "move_speed": 1.6,
-        "name": "THE MATRIARCH",
+        "name": "主脑 · 母体",
         "projectile_color": "#c084fc",
         "role": "boss",
-        "score_value": 3500.0
+        "score_value": 3500.0,
+        "sprite_asset_id": "sprite_boss_matriarch"
       },
       "computed": {
         "enemy_threat_budget": 457.0,
@@ -640,7 +651,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "enemy_sniper",
-      "displayName": "Specter Rail-Sniper",
+      "displayName": "幽灵电磁狙击手",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -657,10 +668,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "enemy_sniper",
         "is_boss": 0.0,
         "move_speed": 3.1,
-        "name": "Specter Rail-Sniper",
+        "name": "幽灵电磁狙击手",
         "projectile_color": "#38bdf8",
         "role": "enemy",
-        "score_value": 340.0
+        "score_value": 340.0,
+        "sprite_asset_id": "sprite_enemy_sniper"
       },
       "computed": {
         "enemy_threat_budget": 121.0,
@@ -669,7 +681,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "enemy_pyro",
-      "displayName": "Cinder Flame-Trooper",
+      "displayName": "炽焰喷火兵",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -686,10 +698,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "enemy_pyro",
         "is_boss": 0.0,
         "move_speed": 2.6,
-        "name": "Cinder Flame-Trooper",
+        "name": "炽焰喷火兵",
         "projectile_color": "#fb923c",
         "role": "enemy",
-        "score_value": 390.0
+        "score_value": 390.0,
+        "sprite_asset_id": "sprite_enemy_pyro"
       },
       "computed": {
         "enemy_threat_budget": 121.0,
@@ -698,7 +711,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "boss_kurogane",
-      "displayName": "KUROGANE · MARKET SHOGUN",
+      "displayName": "黑钢 · 暗市将军",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -716,10 +729,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "boss_kurogane",
         "is_boss": 1.0,
         "move_speed": 3.2,
-        "name": "KUROGANE · MARKET SHOGUN",
+        "name": "黑钢 · 暗市将军",
         "projectile_color": "#38bdf8",
         "role": "midboss",
-        "score_value": 1850.0
+        "score_value": 1850.0,
+        "sprite_asset_id": "sprite_boss_kurogane"
       },
       "computed": {
         "enemy_threat_budget": 381.0,
@@ -728,7 +742,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "boss_vermilion",
-      "displayName": "VERMILION · BIO-HYDRA MECH",
+      "displayName": "赤炼 · 生化九头蛇",
       "kind": "unit",
       "level": 1,
       "rarity": "common",
@@ -745,10 +759,11 @@ export const KIRINO_DB = deepFreeze({
         "id": "boss_vermilion",
         "is_boss": 1.0,
         "move_speed": 1.9,
-        "name": "VERMILION · BIO-HYDRA MECH",
+        "name": "赤炼 · 生化九头蛇",
         "projectile_color": "#fb923c",
         "role": "midboss",
-        "score_value": 2400.0
+        "score_value": 2400.0,
+        "sprite_asset_id": "sprite_boss_vermilion"
       },
       "computed": {
         "enemy_threat_budget": 419.0,
@@ -757,7 +772,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "hornet_smg",
-      "displayName": "HRN-09 Hornet",
+      "displayName": "大黄蜂冲锋枪",
       "kind": "weapon",
       "level": 1,
       "rarity": "common",
@@ -767,12 +782,12 @@ export const KIRINO_DB = deepFreeze({
       "fields": {
         "damage": 14.0,
         "element": "kinetic",
-        "fire_mode": "rapid_fire",
+        "fire_mode": "高速连射",
         "fire_rate": 9.5,
         "icon_asset_id": "icon_weapon_hornet",
         "id": "hornet_smg",
         "mag_size": 36.0,
-        "name": "HRN-09 Hornet",
+        "name": "大黄蜂冲锋枪",
         "pellets": 1.0,
         "projectile_color": "#fde047",
         "projectile_speed": 28.0,
@@ -787,7 +802,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "kestrel_rifle",
-      "displayName": "KST-44 Kestrel",
+      "displayName": "隼式电弧步枪",
       "kind": "weapon",
       "level": 1,
       "rarity": "common",
@@ -797,12 +812,12 @@ export const KIRINO_DB = deepFreeze({
       "fields": {
         "damage": 24.0,
         "element": "arc",
-        "fire_mode": "burst_spread",
+        "fire_mode": "双联脉冲",
         "fire_rate": 4.8,
         "icon_asset_id": "icon_weapon_kestrel",
         "id": "kestrel_rifle",
         "mag_size": 24.0,
-        "name": "KST-44 Kestrel",
+        "name": "隼式电弧步枪",
         "pellets": 2.0,
         "projectile_color": "#38bdf8",
         "projectile_speed": 32.0,
@@ -817,7 +832,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "breaker_shotgun",
-      "displayName": "BRK-12 Breaker",
+      "displayName": "破阵炙炎霰弹",
       "kind": "weapon",
       "level": 1,
       "rarity": "common",
@@ -827,12 +842,12 @@ export const KIRINO_DB = deepFreeze({
       "fields": {
         "damage": 18.0,
         "element": "blaze",
-        "fire_mode": "spread_shot",
+        "fire_mode": "扇面散射",
         "fire_rate": 1.7,
         "icon_asset_id": "icon_weapon_breaker",
         "id": "breaker_shotgun",
         "mag_size": 8.0,
-        "name": "BRK-12 Breaker",
+        "name": "破阵炙炎霰弹",
         "pellets": 7.0,
         "projectile_color": "#fb923c",
         "projectile_speed": 24.0,
@@ -847,7 +862,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "lance_railgun",
-      "displayName": "LNC-X Lance",
+      "displayName": "长枪电磁轨道炮",
       "kind": "weapon",
       "level": 1,
       "rarity": "common",
@@ -857,12 +872,12 @@ export const KIRINO_DB = deepFreeze({
       "fields": {
         "damage": 155.0,
         "element": "arc",
-        "fire_mode": "piercing_rail",
+        "fire_mode": "贯穿狙击",
         "fire_rate": 0.85,
         "icon_asset_id": "icon_weapon_lance",
         "id": "lance_railgun",
         "mag_size": 4.0,
-        "name": "LNC-X Lance",
+        "name": "长枪电磁轨道炮",
         "pellets": 1.0,
         "projectile_color": "#a855f7",
         "projectile_speed": 64.0,
@@ -877,7 +892,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "cryo_smg",
-      "displayName": "VPR-7 Frostbite",
+      "displayName": "霜牙冰冻冲锋枪",
       "kind": "weapon",
       "level": 1,
       "rarity": "common",
@@ -887,12 +902,12 @@ export const KIRINO_DB = deepFreeze({
       "fields": {
         "damage": 17.0,
         "element": "cryo",
-        "fire_mode": "rapid_freeze",
+        "fire_mode": "速射缓速",
         "fire_rate": 8.2,
         "icon_asset_id": "icon_weapon_frostbite",
         "id": "cryo_smg",
         "mag_size": 32.0,
-        "name": "VPR-7 Frostbite",
+        "name": "霜牙冰冻冲锋枪",
         "pellets": 1.0,
         "projectile_color": "#67e8f9",
         "projectile_speed": 31.0,
@@ -908,7 +923,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "nova_launcher",
-      "displayName": "NVA-04 Hellion",
+      "displayName": "地狱火等离子炮",
       "kind": "weapon",
       "level": 1,
       "rarity": "common",
@@ -918,12 +933,12 @@ export const KIRINO_DB = deepFreeze({
       "fields": {
         "damage": 115.0,
         "element": "blaze",
-        "fire_mode": "plasma_mortar",
+        "fire_mode": "爆裂范围",
         "fire_rate": 1.25,
         "icon_asset_id": "icon_weapon_hellion",
         "id": "nova_launcher",
         "mag_size": 6.0,
-        "name": "NVA-04 Hellion",
+        "name": "地狱火等离子炮",
         "pellets": 1.0,
         "projectile_color": "#f97316",
         "projectile_speed": 21.0,
@@ -939,7 +954,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "prop_crate_military",
-      "displayName": "Military Supply Crate",
+      "displayName": "战术补给箱",
       "kind": "prop",
       "level": 1,
       "rarity": "common",
@@ -952,13 +967,13 @@ export const KIRINO_DB = deepFreeze({
         "collision_radius": 0.65,
         "destructible": false,
         "id": "prop_crate_military",
-        "name": "Military Supply Crate"
+        "name": "战术补给箱"
       },
       "computed": {}
     },
     {
       "id": "prop_uplink_terminal",
-      "displayName": "Uplink Relay Terminal",
+      "displayName": "信号中继终端",
       "kind": "prop",
       "level": 1,
       "rarity": "common",
@@ -971,14 +986,14 @@ export const KIRINO_DB = deepFreeze({
         "collision_radius": 0.55,
         "destructible": false,
         "id": "prop_uplink_terminal",
-        "name": "Uplink Relay Terminal",
+        "name": "信号中继终端",
         "uplink_radius_m": 4.6
       },
       "computed": {}
     },
     {
       "id": "prop_hazard_barrel",
-      "displayName": "Pressurized Fuel Barrel",
+      "displayName": "高压燃料桶",
       "kind": "prop",
       "level": 1,
       "rarity": "common",
@@ -993,13 +1008,13 @@ export const KIRINO_DB = deepFreeze({
         "explosion_radius_m": 3.6,
         "hp": 35.0,
         "id": "prop_hazard_barrel",
-        "name": "Pressurized Fuel Barrel"
+        "name": "高压燃料桶"
       },
       "computed": {}
     },
     {
       "id": "prop_hydro_vat",
-      "displayName": "Hydroponic Bio-Vat",
+      "displayName": "生态培养舱",
       "kind": "prop",
       "level": 1,
       "rarity": "common",
@@ -1012,13 +1027,13 @@ export const KIRINO_DB = deepFreeze({
         "collision_radius": 0.62,
         "destructible": false,
         "id": "prop_hydro_vat",
-        "name": "Hydroponic Bio-Vat"
+        "name": "生态培养舱"
       },
       "computed": {}
     },
     {
       "id": "zone_transit",
-      "displayName": "B1 · Rivergate Transit",
+      "displayName": "B1 · 河门地下换乘站",
       "kind": "zone",
       "level": 1,
       "rarity": "common",
@@ -1026,16 +1041,16 @@ export const KIRINO_DB = deepFreeze({
       "basePower": 0.0,
       "computedPower": 0.0,
       "fields": {
-        "accent_hex": "#34d399",
-        "ambient_hex": "#1b2c2e",
+        "accent_hex": "#7dd3fc",
+        "ambient_hex": "#2a3b48",
         "bgm_bpm": 112.0,
         "concept_asset_id": "concept_zone_transit",
         "floor_a_asset_id": "tex_transit_floor_a",
         "floor_b_asset_id": "tex_transit_floor_b",
         "floor_index": 1.0,
-        "fog_hex": "#0b1315",
+        "fog_hex": "#121a24",
         "id": "zone_transit",
-        "name": "B1 · Rivergate Transit",
+        "name": "B1 · 河门地下换乘站",
         "sign_asset_id": "decal_sign_transit",
         "wall_a_asset_id": "tex_transit_wall_a",
         "wall_b_asset_id": "tex_transit_wall_b"
@@ -1044,7 +1059,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "zone_market",
-      "displayName": "B2 · Drowned Market",
+      "displayName": "B2 · 沉溺霓虹暗市",
       "kind": "zone",
       "level": 1,
       "rarity": "common",
@@ -1052,16 +1067,16 @@ export const KIRINO_DB = deepFreeze({
       "basePower": 0.0,
       "computedPower": 0.0,
       "fields": {
-        "accent_hex": "#f59e0b",
-        "ambient_hex": "#242620",
+        "accent_hex": "#fbbf24",
+        "ambient_hex": "#362b38",
         "bgm_bpm": 118.0,
         "concept_asset_id": "concept_zone_market",
         "floor_a_asset_id": "tex_market_floor_a",
         "floor_b_asset_id": "tex_market_floor_b",
         "floor_index": 2.0,
-        "fog_hex": "#11120e",
+        "fog_hex": "#16111a",
         "id": "zone_market",
-        "name": "B2 · Drowned Market",
+        "name": "B2 · 沉溺霓虹暗市",
         "sign_asset_id": "decal_sign_market",
         "wall_a_asset_id": "tex_market_wall_a",
         "wall_b_asset_id": "tex_market_wall_b"
@@ -1070,7 +1085,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "zone_hydroponics",
-      "displayName": "B3 · Hydroponic Vault",
+      "displayName": "B3 · 生物水培穹顶",
       "kind": "zone",
       "level": 1,
       "rarity": "common",
@@ -1078,16 +1093,16 @@ export const KIRINO_DB = deepFreeze({
       "basePower": 0.0,
       "computedPower": 0.0,
       "fields": {
-        "accent_hex": "#d946ef",
-        "ambient_hex": "#182822",
+        "accent_hex": "#e879f9",
+        "ambient_hex": "#213834",
         "bgm_bpm": 124.0,
         "concept_asset_id": "concept_zone_hydroponics",
         "floor_a_asset_id": "tex_hydro_floor_a",
         "floor_b_asset_id": "tex_hydro_floor_b",
         "floor_index": 3.0,
-        "fog_hex": "#0c1411",
+        "fog_hex": "#0f1c1b",
         "id": "zone_hydroponics",
-        "name": "B3 · Hydroponic Vault",
+        "name": "B3 · 生物水培穹顶",
         "sign_asset_id": "decal_sign_hydro",
         "wall_a_asset_id": "tex_hydro_wall_a",
         "wall_b_asset_id": "tex_hydro_wall_b"
@@ -1096,7 +1111,7 @@ export const KIRINO_DB = deepFreeze({
     },
     {
       "id": "zone_core",
-      "displayName": "B4 · The Hollow Core",
+      "displayName": "B4 · 零号主脑核心",
       "kind": "zone",
       "level": 1,
       "rarity": "common",
@@ -1104,16 +1119,16 @@ export const KIRINO_DB = deepFreeze({
       "basePower": 0.0,
       "computedPower": 0.0,
       "fields": {
-        "accent_hex": "#38bdf8",
-        "ambient_hex": "#161d29",
+        "accent_hex": "#a855f7",
+        "ambient_hex": "#252c44",
         "bgm_bpm": 132.0,
         "concept_asset_id": "concept_zone_core",
         "floor_a_asset_id": "tex_core_floor_a",
         "floor_b_asset_id": "tex_core_floor_b",
         "floor_index": 4.0,
-        "fog_hex": "#080b12",
+        "fog_hex": "#101424",
         "id": "zone_core",
-        "name": "B4 · The Hollow Core",
+        "name": "B4 · 零号主脑核心",
         "sign_asset_id": "decal_sign_core",
         "wall_a_asset_id": "tex_core_wall_a",
         "wall_b_asset_id": "tex_core_wall_b"
@@ -1124,7 +1139,7 @@ export const KIRINO_DB = deepFreeze({
   "storyNodes": [
     {
       "id": "b1_transit_entry",
-      "title": "B1 · Rivergate Transit Entry",
+      "title": "B1 · 河门地下换乘站",
       "choiceLabel": "",
       "hidden": false,
       "repeatable": false,
@@ -1135,13 +1150,13 @@ export const KIRINO_DB = deepFreeze({
       "dialogue": [
         {
           "speaker": "operator",
-          "text": "Link established, Rin. Security lockdown active across B1. Hold the uplink relay to unlock the lift."
+          "text": "通信已接入。占领中继终端即可解锁前往下一层的电梯。"
         }
       ]
     },
     {
       "id": "b1_uplink_cleared",
-      "title": "B1 · Hold the Uplink Cleared",
+      "title": "B1 · 终端同步完成",
       "choiceLabel": "",
       "hidden": false,
       "repeatable": false,
@@ -1155,13 +1170,13 @@ export const KIRINO_DB = deepFreeze({
       "dialogue": [
         {
           "speaker": "operator",
-          "text": "Uplink synced. Grab the Kestrel from the cache and drop down to Drowned Market."
+          "text": "中继同步完毕，电梯已开启，准备下降至沉溺暗市。"
         }
       ]
     },
     {
       "id": "b2_market_vault",
-      "title": "B2 · Drowned Market Vault",
+      "title": "B2 · 沉溺霓虹暗市",
       "choiceLabel": "",
       "hidden": false,
       "repeatable": false,
@@ -1175,13 +1190,13 @@ export const KIRINO_DB = deepFreeze({
       "dialogue": [
         {
           "speaker": "operator",
-          "text": "Watch the flooded aisles—Warden squads and Hollow Dolls are sweeping the market."
+          "text": "前方暗市戒备森严，小心影忍的突袭与狙击锁定。"
         }
       ]
     },
     {
       "id": "b3_hydro_ram_warning",
-      "title": "B3 · Hydroponic Vault Elite Alert",
+      "title": "B3 · 生物水培穹顶",
       "choiceLabel": "",
       "hidden": false,
       "repeatable": false,
@@ -1195,13 +1210,13 @@ export const KIRINO_DB = deepFreeze({
       "dialogue": [
         {
           "speaker": "operator",
-          "text": "Ram. When it revs, get out of its lane. Let it hit the wall."
+          "text": "注意重盾兵蓄力冲锋，利用 Shift 冲刺闪开路线。"
         }
       ]
     },
     {
       "id": "b2_boss_kurogane",
-      "title": "B2 · Kurogane Market Shogun Alert",
+      "title": "B2 · 黑钢将军现身",
       "choiceLabel": "",
       "hidden": false,
       "repeatable": false,
@@ -1214,13 +1229,13 @@ export const KIRINO_DB = deepFreeze({
       "dialogue": [
         {
           "speaker": "operator",
-          "text": "Heavy cryo signature ahead! Kurogane's cyber-shogun exo-rig guards the market lift—Shift-dash out of his Iaido slash lanes!"
+          "text": "高能寒冰反应！暗市将军「黑钢」已封锁出口，注意闪避居合斩。"
         }
       ]
     },
     {
       "id": "b3_boss_vermilion",
-      "title": "B3 · Vermilion Bio-Hydra Alert",
+      "title": "B3 · 赤炼九头蛇苏醒",
       "choiceLabel": "",
       "hidden": false,
       "repeatable": false,
@@ -1233,13 +1248,13 @@ export const KIRINO_DB = deepFreeze({
       "dialogue": [
         {
           "speaker": "operator",
-          "text": "Quadruped siege walker online! Vermilion is superheating its bio-reactor—hit it with Frostbite cryo rounds and watch the twin thermal lances!"
+          "text": "重型炮击机甲「赤炼」启动，小心双肩热能光束扫射！"
         }
       ]
     },
     {
       "id": "b4_core_matriarch",
-      "title": "B4 · The Hollow Core Boss",
+      "title": "B4 · 主脑母体",
       "choiceLabel": "",
       "hidden": true,
       "repeatable": false,
@@ -1254,7 +1269,7 @@ export const KIRINO_DB = deepFreeze({
       "dialogue": [
         {
           "speaker": "operator",
-          "text": "Thermal spike in the Core—it's the Matriarch. Track her six emitter pods and save Overdrive for phase two!"
+          "text": "已抵达零号核心，主脑「母体」已激活——留好超频应对二阶段！"
         }
       ]
     }
@@ -2118,6 +2133,244 @@ export const KIRINO_DB = deepFreeze({
         "icon",
         "meta",
         "economy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_hero_rin_classic",
+      "displayName": "Seinorin 8-Dir HD-2D Sprite Sheet (Classic)",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_hero_rin_classic.png",
+      "entityRef": "skin.skin_unit07_classic",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "8dir",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_hero_rin_valkyrie",
+      "displayName": "Seinorin 8-Dir HD-2D Sprite Sheet (Valkyrie Frost)",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_hero_rin_valkyrie.png",
+      "entityRef": "skin.skin_cryo_valkyrie",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "8dir",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_hero_rin_phantom",
+      "displayName": "Seinorin 8-Dir HD-2D Sprite Sheet (Phantom Zero)",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_hero_rin_phantom.png",
+      "entityRef": "skin.skin_crimson_phantom",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "8dir",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_enemy_skitter",
+      "displayName": "Skitter Spider-Drone HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_enemy_skitter.png",
+      "entityRef": "unit.enemy_skitter",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "enemy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_enemy_kite",
+      "displayName": "Kite Interceptor Drone HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_enemy_kite.png",
+      "entityRef": "unit.enemy_kite",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "enemy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_enemy_ram",
+      "displayName": "Ram Riot-Charger HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_enemy_ram.png",
+      "entityRef": "unit.enemy_ram",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "enemy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_enemy_warden",
+      "displayName": "Warden Enforcer HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_enemy_warden.png",
+      "entityRef": "unit.enemy_warden",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "enemy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_enemy_hollow_blade",
+      "displayName": "Hollow Blade Assassin HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_enemy_hollow_blade.png",
+      "entityRef": "unit.enemy_hollow_blade",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "enemy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_enemy_ox_mech",
+      "displayName": "Ox Mech Heavy Gunner HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_enemy_ox_mech.png",
+      "entityRef": "unit.enemy_ox_mech",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "enemy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_enemy_sniper",
+      "displayName": "Specter Rail-Sniper HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_enemy_sniper.png",
+      "entityRef": "unit.enemy_sniper",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "enemy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_enemy_pyro",
+      "displayName": "Cinder Pyro Trooper HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_enemy_pyro.png",
+      "entityRef": "unit.enemy_pyro",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "enemy",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_boss_kurogane",
+      "displayName": "Kurogane Shogun Boss HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_boss_kurogane.png",
+      "entityRef": "unit.boss_kurogane",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "boss",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_boss_vermilion",
+      "displayName": "Vermilion Hydra Mech Boss HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_boss_vermilion.png",
+      "entityRef": "unit.boss_vermilion",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "boss",
+        "rgba",
+        "nano-banana-3"
+      ],
+      "sockets": []
+    },
+    {
+      "id": "sprite_boss_matriarch",
+      "displayName": "The Matriarch Final Boss HD-2D Sprite",
+      "assetKind": "2d",
+      "category": "sprite",
+      "path": "art/sprites/sprite_boss_matriarch.png",
+      "entityRef": "unit.boss_matriarch",
+      "license": "CC0-1.0",
+      "tags": [
+        "sprite",
+        "hd2d",
+        "boss",
         "rgba",
         "nano-banana-3"
       ],

@@ -1,13 +1,12 @@
-# Four distinct 90s cyberpunk OVA sectors + dungeon cover/objective props
-# Each zone binds its concept painting, 2 blended floors, 2 blended walls, and signage decal.
+# 四大赛博地下扇区与掩体道具配置
 
 [[zone]]
 id = "zone_transit"
-name = "B1 · Rivergate Transit"
+name = "B1 · 河门地下换乘站"
 floor_index = 1
-ambient_hex = "#1b2c2e"
-accent_hex = "#34d399"
-fog_hex = "#0b1315"
+ambient_hex = "#2a3b48"
+accent_hex = "#7dd3fc"
+fog_hex = "#121a24"
 bgm_bpm = 112
 concept_asset_id = "concept_zone_transit"
 floor_a_asset_id = "tex_transit_floor_a"
@@ -18,11 +17,11 @@ sign_asset_id = "decal_sign_transit"
 
 [[zone]]
 id = "zone_market"
-name = "B2 · Drowned Market"
+name = "B2 · 沉溺霓虹暗市"
 floor_index = 2
-ambient_hex = "#242620"
-accent_hex = "#f59e0b"
-fog_hex = "#11120e"
+ambient_hex = "#362b38"
+accent_hex = "#fbbf24"
+fog_hex = "#16111a"
 bgm_bpm = 118
 concept_asset_id = "concept_zone_market"
 floor_a_asset_id = "tex_market_floor_a"
@@ -33,11 +32,11 @@ sign_asset_id = "decal_sign_market"
 
 [[zone]]
 id = "zone_hydroponics"
-name = "B3 · Hydroponic Vault"
+name = "B3 · 生物水培穹顶"
 floor_index = 3
-ambient_hex = "#182822"
-accent_hex = "#d946ef"
-fog_hex = "#0c1411"
+ambient_hex = "#213834"
+accent_hex = "#e879f9"
+fog_hex = "#0f1c1b"
 bgm_bpm = 124
 concept_asset_id = "concept_zone_hydroponics"
 floor_a_asset_id = "tex_hydro_floor_a"
@@ -48,11 +47,11 @@ sign_asset_id = "decal_sign_hydro"
 
 [[zone]]
 id = "zone_core"
-name = "B4 · The Hollow Core"
+name = "B4 · 零号主脑核心"
 floor_index = 4
-ambient_hex = "#161d29"
-accent_hex = "#38bdf8"
-fog_hex = "#080b12"
+ambient_hex = "#252c44"
+accent_hex = "#a855f7"
+fog_hex = "#101424"
 bgm_bpm = 132
 concept_asset_id = "concept_zone_core"
 floor_a_asset_id = "tex_core_floor_a"
@@ -63,7 +62,7 @@ sign_asset_id = "decal_sign_core"
 
 [[prop]]
 id = "prop_crate_military"
-name = "Military Supply Crate"
+name = "战术补给箱"
 destructible = false
 blocks_bullets = true
 collision_radius = 0.65
@@ -71,7 +70,7 @@ asset_id = "mesh_prop_crate"
 
 [[prop]]
 id = "prop_uplink_terminal"
-name = "Uplink Relay Terminal"
+name = "信号中继终端"
 destructible = false
 blocks_bullets = true
 uplink_radius_m = 4.6
@@ -80,7 +79,7 @@ asset_id = "mesh_prop_uplink"
 
 [[prop]]
 id = "prop_hazard_barrel"
-name = "Pressurized Fuel Barrel"
+name = "高压燃料桶"
 destructible = true
 hp = 35
 explosion_damage = 140
@@ -90,7 +89,7 @@ asset_id = "mesh_prop_barrel"
 
 [[prop]]
 id = "prop_hydro_vat"
-name = "Hydroponic Bio-Vat"
+name = "生态培养舱"
 destructible = false
 blocks_bullets = true
 collision_radius = 0.62

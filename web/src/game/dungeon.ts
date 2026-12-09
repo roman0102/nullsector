@@ -1,12 +1,12 @@
 /**
- * Hollowcore-Style Seeded Procedural Dungeon Floor Generator
- * 1) Packs connected combat rooms + wide corridors
- * 2) Assigns room jobs: START, COMBAT/LOCKDOWN, UPLINK (hold ring), VAULT/BOSS, LIFT
- * 3) Builds 3D geometry with Dual-Texture Noise-Blended Floors & Walls + Zone Sign Decals + 3D Cover Props
+ * NULLSECTOR v0.5 — Diorama Cyber Dungeon Generator
+ * - Shadow-receiving PBR blended floors & walls (real PCFSoftShadowMap + dynamic point lights + FogExp2)
+ * - Brushed-metal dark wall caps + glowing inner-rim neon trim strips (triggers soft UnrealBloom!)
+ * - Glowing architectural corner pylons, floor holographic sector markings, and refined 3D cover props
  */
 
 import * as THREE from "three";
-import { createNoiseBlendedSurfaceMaterial } from "../render/animeCelMaterials";
+import { createLitBlendedPbrMaterial } from "../render/animeCelMaterials";
 import type { GameAssetLibrary } from "../render/assetLoader";
 import { PROPS, type PropDef, type ZoneDef } from "./data";
 
@@ -14,10 +14,10 @@ export type RoomJob = "start" | "combat" | "uplink" | "vault" | "boss" | "lift";
 
 export interface RoomRect {
   id: number;
-  x: number; // world X center
-  z: number; // world Z center
-  w: number; // width along X
-  d: number; // depth along Z
+  x: number;
+  z: number;
+  w: number;
+  d: number;
   job: RoomJob;
   discovered: boolean;
   cleared: boolean;
@@ -85,7 +85,7 @@ export function buildDungeonFloor(
   const isFinalBossFloor = zone.floorIndex === 4;
   const hasMidBoss = zone.floorIndex === 2 || zone.floorIndex === 3;
 
-  // 1) Room layout (clean connected graph with distinct jobs, guaranteed walkable & uncluttered)
+  // 1) Connected tactical room layout
   const rooms: RoomRect[] = isFinalBossFloor
     ? [
         { id: 0, x: 0, z: 0, w: 12, d: 11, job: "start", discovered: true, cleared: true },
@@ -125,51 +125,105 @@ export function buildDungeonFloor(
         [4, 5],
       ];
 
-  // Build wide tactical corridors (4.6m wide) connecting room centers cleanly
   const corridors: CorridorRect[] = [];
-  const CORR_W = 4.6;
+  const CORR_W = 4.8;
   for (const [ai, bi] of connections) {
     const a = rooms[ai];
     const b = rooms[bi];
     if (Math.abs(a.x - b.x) < 0.5) {
       const minZ = Math.min(a.z, b.z);
       const maxZ = Math.max(a.z, b.z);
-      corridors.push({
-        x: a.x,
-        z: (minZ + maxZ) * 0.5,
-        w: CORR_W,
-        d: maxZ - minZ,
-      });
+      corridors.push({ x: a.x, z: (minZ + maxZ) * 0.5, w: CORR_W, d: maxZ - minZ });
     } else {
       const minX = Math.min(a.x, b.x);
       const maxX = Math.max(a.x, b.x);
-      corridors.push({
-        x: (minX + maxX) * 0.5,
-        z: a.z,
-        w: maxX - minX,
-        d: CORR_W,
-      });
+      corridors.push({ x: (minX + maxX) * 0.5, z: a.z, w: maxX - minX, d: CORR_W });
     }
   }
 
-  // 2) Dual-texture noise-blended surfaces (Hollowcore Step 5!)
+  // 2) Full-PBR lit, shadow-receiving blended textures (completely replaces unlit ShaderMaterial!)
   const texBundle = assets.getZoneTextures(zone.id);
-  const floorMat = createNoiseBlendedSurfaceMaterial(texBundle.floorA, texBundle.floorB, 0.24, 0.16);
-  const wallMat = createNoiseBlendedSurfaceMaterial(texBundle.wallA, texBundle.wallB, 0.28, 0.18);
-  const wallCapMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(zone.fogHex).lerp(new THREE.Color("#2a3538"), 0.55) });
+  const accentColor = new THREE.Color(zone.accentHex);
 
-  // Build walkable floor slabs for every room & corridor
+  const wallMat = createLitBlendedPbrMaterial(texBundle.wallA, texBundle.wallB, {
+    repeatX: 1,
+    repeatY: 1,
+    roughness: 0.56,
+    metalness: 0.28,
+    brightnessLift: 1.28,
+    tintHex: "#dde8f5",
+  });
+
+  // Sleek dark brushed-metal wall top cap (replaces flat grey box tops!)
+  const wallCapMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(zone.fogHex).lerp(new THREE.Color("#1d2638"), 0.58),
+    roughness: 0.38,
+    metalness: 0.65,
+  });
+
+  // Glowing neon accent trim along inner wall rims (feeds subtle UnrealBloom!)
+  const neonTrimMat = new THREE.MeshStandardMaterial({
+    color: accentColor,
+    emissive: accentColor,
+    emissiveIntensity: 1.65,
+    roughness: 0.2,
+    metalness: 0.1,
+  });
+
+  // Build walkable floor slabs with per-slab proper UV tiling + real shadow reception
   const allWalkRects: { x: number; z: number; w: number; d: number }[] = [...rooms, ...corridors];
+  const baseFloorMat = createLitBlendedPbrMaterial(texBundle.floorA, texBundle.floorB, {
+    repeatX: 1,
+    repeatY: 1,
+    roughness: 0.54,
+    metalness: 0.26,
+    brightnessLift: 1.32,
+    tintHex: "#e6eef8",
+  });
+
   for (const r of allWalkRects) {
     const geo = new THREE.PlaneGeometry(r.w, r.d);
+    // Scale UVs proportionally to world size (every 4.2m = 1 tile) so textures never stretch!
+    const uvAttr = geo.attributes.uv;
+    for (let i = 0; i < uvAttr.count; i++) {
+      uvAttr.setXY(i, uvAttr.getX(i) * (r.w / 4.2), uvAttr.getY(i) * (r.d / 4.2));
+    }
     geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, floorMat);
+    const mesh = new THREE.Mesh(geo, baseFloorMat);
     mesh.position.set(r.x, 0, r.z);
     mesh.receiveShadow = true;
     group.add(mesh);
   }
 
-  // 3) Grid-based perimeter wall extrusion (guarantees ZERO gaps, exact corridor doorways, exact collision AABBs!)
+  // Subtle floor holographic guide frame lines in each room
+  const guideLineMat = new THREE.MeshBasicMaterial({
+    color: accentColor,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  for (const r of rooms) {
+    const fw = r.w - 2.2;
+    const fd = r.d - 2.2;
+    const thickness = 0.08;
+    const topBar = new THREE.Mesh(new THREE.PlaneGeometry(fw, thickness), guideLineMat);
+    topBar.rotation.x = -Math.PI / 2;
+    topBar.position.set(r.x, 0.015, r.z - fd * 0.5);
+    group.add(topBar);
+    const botBar = topBar.clone();
+    botBar.position.set(r.x, 0.015, r.z + fd * 0.5);
+    group.add(botBar);
+    const leftBar = new THREE.Mesh(new THREE.PlaneGeometry(thickness, fd), guideLineMat);
+    leftBar.rotation.x = -Math.PI / 2;
+    leftBar.position.set(r.x - fw * 0.5, 0.015, r.z);
+    group.add(leftBar);
+    const rightBar = leftBar.clone();
+    rightBar.position.set(r.x + fw * 0.5, 0.015, r.z);
+    group.add(rightBar);
+  }
+
+  // 3) Grid-based perimeter wall extrusion + inner glowing neon top-edge trims
   const CELL = 2.0;
   let minGX = Infinity;
   let maxGX = -Infinity;
@@ -198,16 +252,20 @@ export function buildDungeonFloor(
     return false;
   };
 
-  const WALL_H = 3.2;
+  const WALL_H = 2.65; // Slightly lowered for better 45° diorama sightlines!
   const walls: WallBox[] = [];
   const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
-  const capGeo = new THREE.PlaneGeometry(CELL + 0.02, CELL + 0.02);
-  capGeo.rotateX(-Math.PI / 2);
+  const capGeo = new THREE.BoxGeometry(CELL + 0.04, 0.14, CELL + 0.04);
+  const trimXGeo = new THREE.BoxGeometry(CELL, 0.09, 0.09);
+  const trimZGeo = new THREE.BoxGeometry(0.09, 0.09, CELL);
+
+  const wallCoords: [number, number][] = [];
+  const trimXCoords: [number, number][] = [];
+  const trimZCoords: [number, number][] = [];
 
   for (let gz = minGZ; gz <= maxGZ; gz++) {
     for (let gx = minGX; gx <= maxGX; gx++) {
       if (isWalkableCell(gx, gz)) continue;
-      // Place wall only if adjacent (8-neighbor) to a walkable tile
       let touchesWalkable = false;
       for (let dz = -1; dz <= 1 && !touchesWalkable; dz++) {
         for (let dx = -1; dx <= 1 && !touchesWalkable; dx++) {
@@ -218,13 +276,12 @@ export function buildDungeonFloor(
       if (!touchesWalkable) continue;
       const wx = (gx + 0.5) * CELL;
       const wz = (gz + 0.5) * CELL;
-      const wMesh = new THREE.Mesh(wallGeo, wallMat);
-      wMesh.position.set(wx, WALL_H * 0.5, wz);
-      group.add(wMesh);
 
-      const cap = new THREE.Mesh(capGeo, wallCapMat);
-      cap.position.set(wx, WALL_H + 0.01, wz);
-      group.add(cap);
+      wallCoords.push([wx, wz]);
+      if (isWalkableCell(gx, gz + 1)) trimXCoords.push([wx, wz + CELL * 0.5 + 0.02]);
+      if (isWalkableCell(gx, gz - 1)) trimXCoords.push([wx, wz - CELL * 0.5 - 0.02]);
+      if (isWalkableCell(gx + 1, gz)) trimZCoords.push([wx + CELL * 0.5 + 0.02, wz]);
+      if (isWalkableCell(gx - 1, gz)) trimZCoords.push([wx - CELL * 0.5 - 0.02, wz]);
 
       walls.push({
         minX: wx - CELL * 0.5,
@@ -235,7 +292,82 @@ export function buildDungeonFloor(
     }
   }
 
-  // 4) Mount weathered OpenAI transparent Zone Signs on north walls of key rooms
+  // Batch all walls, caps & neon strips into 4 single-draw-call InstancedMeshes!
+  const dummy = new THREE.Object3D();
+  if (wallCoords.length > 0) {
+    const wallInst = new THREE.InstancedMesh(wallGeo, wallMat, wallCoords.length);
+    wallInst.receiveShadow = true;
+    const capInst = new THREE.InstancedMesh(capGeo, wallCapMat, wallCoords.length);
+    for (let i = 0; i < wallCoords.length; i++) {
+      const [wx, wz] = wallCoords[i];
+      dummy.position.set(wx, WALL_H * 0.5, wz);
+      dummy.updateMatrix();
+      wallInst.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(wx, WALL_H + 0.06, wz);
+      dummy.updateMatrix();
+      capInst.setMatrixAt(i, dummy.matrix);
+    }
+    wallInst.instanceMatrix.needsUpdate = true;
+    capInst.instanceMatrix.needsUpdate = true;
+    group.add(wallInst, capInst);
+  }
+  if (trimXCoords.length > 0) {
+    const trimXInst = new THREE.InstancedMesh(trimXGeo, neonTrimMat, trimXCoords.length);
+    for (let i = 0; i < trimXCoords.length; i++) {
+      dummy.position.set(trimXCoords[i][0], WALL_H - 0.02, trimXCoords[i][1]);
+      dummy.updateMatrix();
+      trimXInst.setMatrixAt(i, dummy.matrix);
+    }
+    trimXInst.instanceMatrix.needsUpdate = true;
+    group.add(trimXInst);
+  }
+  if (trimZCoords.length > 0) {
+    const trimZInst = new THREE.InstancedMesh(trimZGeo, neonTrimMat, trimZCoords.length);
+    for (let i = 0; i < trimZCoords.length; i++) {
+      dummy.position.set(trimZCoords[i][0], WALL_H - 0.02, trimZCoords[i][1]);
+      dummy.updateMatrix();
+      trimZInst.setMatrixAt(i, dummy.matrix);
+    }
+    trimZInst.instanceMatrix.needsUpdate = true;
+    group.add(trimZInst);
+  }
+
+  // 4) Architectural glowing neon corner light-pylons batched into 2 InstancedMeshes
+  const pylonBodyMat = new THREE.MeshStandardMaterial({
+    color: "#1e293b",
+    roughness: 0.35,
+    metalness: 0.72,
+  });
+  const pylonGeo = new THREE.CylinderGeometry(0.18, 0.24, 2.5, 8);
+  const pylonStripGeo = new THREE.CylinderGeometry(0.20, 0.20, 1.5, 8);
+  const pylonCoords: [number, number][] = [];
+  for (const r of rooms) {
+    const cx = r.w * 0.5 - 0.65;
+    const cz = r.d * 0.5 - 0.65;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        pylonCoords.push([r.x + sx * cx, r.z + sz * cz]);
+      }
+    }
+  }
+  if (pylonCoords.length > 0) {
+    const pBodyInst = new THREE.InstancedMesh(pylonGeo, pylonBodyMat, pylonCoords.length);
+    const pStripInst = new THREE.InstancedMesh(pylonStripGeo, neonTrimMat, pylonCoords.length);
+    for (let i = 0; i < pylonCoords.length; i++) {
+      const [px, pz] = pylonCoords[i];
+      dummy.position.set(px, 1.25, pz);
+      dummy.updateMatrix();
+      pBodyInst.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(px, 1.45, pz);
+      dummy.updateMatrix();
+      pStripInst.setMatrixAt(i, dummy.matrix);
+    }
+    pBodyInst.instanceMatrix.needsUpdate = true;
+    pStripInst.instanceMatrix.needsUpdate = true;
+    group.add(pBodyInst, pStripInst);
+  }
+
+  // 5) Mount painted transparent Zone Signs cleanly on solid north wall left of doorway
   if (texBundle.sign) {
     const signMat = new THREE.MeshBasicMaterial({
       map: texBundle.sign,
@@ -243,17 +375,17 @@ export function buildDungeonFloor(
       alphaTest: 0.1,
       side: THREE.DoubleSide,
     });
-    const signGeo = new THREE.PlaneGeometry(3.2, 1.6);
+    const signGeo = new THREE.PlaneGeometry(2.5, 1.25);
     for (const r of rooms) {
       if (r.job === "start" || r.job === "uplink" || r.job === "boss" || r.job === "lift") {
         const sMesh = new THREE.Mesh(signGeo, signMat);
-        sMesh.position.set(r.x - r.w * 0.25, 1.9, r.z - r.d * 0.5 + 0.12);
+        sMesh.position.set(r.x - r.w * 0.34, 1.45, r.z - r.d * 0.5 + 0.14);
         group.add(sMesh);
       }
     }
   }
 
-  // 5) Populate 3D Combat Cover Props, Explosive Barrels, Uplink Terminal, and Lift Beacon
+  // 6) Populate refined 3D Combat Cover Props, Fuel Barrels, Uplink & Lift
   const props: PropInstance[] = [];
   const crateDef = PROPS.get("prop_crate_military")!;
   const uplinkDef = PROPS.get("prop_uplink_terminal")!;
@@ -261,10 +393,10 @@ export function buildDungeonFloor(
   const vatDef = PROPS.get("prop_hydro_vat")!;
 
   const spawnProp = (def: PropDef, x: number, z: number, yaw = 0) => {
-    const rig = assets.spawnModel(def.assetId, 1.0, 1.035);
-    rig.root.position.set(x, 0, z);
-    rig.root.rotation.y = yaw;
-    group.add(rig.root);
+    const meshRoot = assets.spawnPropModel(def.assetId, 1.0);
+    meshRoot.position.set(x, 0, z);
+    meshRoot.rotation.y = yaw;
+    group.add(meshRoot);
     props.push({
       id: `${def.id}_${props.length}`,
       def,
@@ -272,20 +404,14 @@ export function buildDungeonFloor(
       z,
       hp: def.hp,
       alive: true,
-      mesh: rig.root,
+      mesh: meshRoot,
     });
   };
 
   let uplinkPos = new THREE.Vector3(0, 0, -18);
   let liftPos = new THREE.Vector3(0, 0, -55);
-  const accentColor = new THREE.Color(zone.accentHex);
 
   for (const r of rooms) {
-    // Subtle overhead atmospheric pool light per room
-    const pt = new THREE.PointLight(accentColor, r.job === "boss" ? 32 : 18, 22, 1.4);
-    pt.position.set(r.x, 4.4, r.z);
-    group.add(pt);
-
     if (r.job === "uplink") {
       uplinkPos = new THREE.Vector3(r.x, 0, r.z);
       spawnProp(uplinkDef, r.x, r.z, 0);
@@ -303,7 +429,6 @@ export function buildDungeonFloor(
       spawnProp(barrelDef, r.x - ox + 1.5, r.z + oz - 0.8);
       spawnProp(barrelDef, r.x, r.z + 0.5);
     } else if (r.job === "boss") {
-      // 4 symmetrical arena cover pillars + 4 explosive fuel barrels around boss arena
       const pillarDef = zone.floorIndex === 3 ? vatDef : crateDef;
       for (const sx of [-6.5, 6.5]) {
         for (const sz of [-5.2, 5.2]) {
@@ -317,28 +442,32 @@ export function buildDungeonFloor(
     }
   }
 
-  // Holographic Uplink Capture Ring ("HOLD THE UPLINK — STAY IN THE RING")
+  // Holographic Uplink Capture Ring (additive glow feeds UnrealBloom!)
   const uplinkRadius = uplinkDef.uplinkRadiusM;
-  const uplinkRingGeo = new THREE.RingGeometry(uplinkRadius - 0.14, uplinkRadius, 48);
+  const uplinkRingGeo = new THREE.RingGeometry(uplinkRadius - 0.16, uplinkRadius, 56);
   uplinkRingGeo.rotateX(-Math.PI / 2);
   const uplinkRingMat = new THREE.MeshBasicMaterial({
     color: 0x38bdf8,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.85,
     side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
   });
   const uplinkRing = new THREE.Mesh(uplinkRingGeo, uplinkRingMat);
   uplinkRing.position.set(uplinkPos.x, 0.04, uplinkPos.z);
   group.add(uplinkRing);
 
   // Lift Extraction Pad Ring
-  const liftRingGeo = new THREE.RingGeometry(1.75, 2.05, 36);
+  const liftRingGeo = new THREE.RingGeometry(1.72, 2.08, 40);
   liftRingGeo.rotateX(-Math.PI / 2);
   const liftRingMat = new THREE.MeshBasicMaterial({
     color: 0xf59e0b,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.78,
     side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
   });
   const liftRing = new THREE.Mesh(liftRingGeo, liftRingMat);
   liftRing.position.set(liftPos.x, 0.05, liftPos.z);
@@ -346,7 +475,6 @@ export function buildDungeonFloor(
 
   const resolveCircle = (pos: THREE.Vector3, radius: number): boolean => {
     let hitWall = false;
-    // Wall AABB push-out
     for (const w of walls) {
       const cx = Math.max(w.minX, Math.min(pos.x, w.maxX));
       const cz = Math.max(w.minZ, Math.min(pos.z, w.maxZ));
@@ -365,7 +493,6 @@ export function buildDungeonFloor(
         }
       }
     }
-    // Solid 3D prop circle push-out
     for (const p of props) {
       if (!p.alive) continue;
       const minD = radius + p.def.collisionRadius;

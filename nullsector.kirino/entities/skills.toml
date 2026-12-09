@@ -1,6 +1,6 @@
 [[skill]]
 id = "skill_arc"
-name = "ARC CHAIN"
+name = "连锁电弧"
 hotkey = "Q"
 element = "arc"
 cooldown_sec = 5.5
@@ -12,7 +12,7 @@ icon_asset_id = "icon_skill_arc"
 
 [[skill]]
 id = "skill_flare"
-name = "FLARE BURST"
+name = "爆燃冲击"
 hotkey = "E"
 element = "blaze"
 cooldown_sec = 7.0
@@ -24,7 +24,7 @@ icon_asset_id = "icon_skill_flare"
 
 [[skill]]
 id = "skill_overdrive"
-name = "OVERDRIVE"
+name = "超频时刻"
 hotkey = "SPACE"
 element = "arc"
 cooldown_sec = 14.0

@@ -1,38 +1,25 @@
 /**
- * Preloads all 12 Kirino-verified Blender GLB models and OpenAI zone textures,
- * wrapping every 3D instance in Hollowcore's 2-tone cel shading + black ink outline.
+ * NULLSECTOR v0.5 — Unified HD-2D Sprite + 3D Cover Prop Asset Library
+ * Preloads all 14 Nano Banana 3 designer-toy HD-2D sprite sheets (8-dir Seinorin x 3 skins,
+ * 8 enemies, 3 bosses), 4 Blender 3D cover props, and 4 painted zone texture packs.
  */
 
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { applyAnimeCelOutline } from "../render/animeCelMaterials";
-import { all3dAssetIds, resolveAssetUrl, ZONES, type ZoneDef } from "../game/data";
+import { applyToyPropMaterial } from "../render/animeCelMaterials";
+import { createHD2DSpriteRig, type HD2DSpriteRig } from "../render/hd2dSprite";
+import {
+  all3dPropAssetIds,
+  allSpriteAssetIds,
+  resolveAssetUrl,
+  ZONES,
+  type UnitDef,
+  type ZoneDef,
+} from "../game/data";
 
-export interface LoadedModelTemplate {
+export interface LoadedPropTemplate {
   assetId: string;
   scene: THREE.Group;
-  animations: THREE.AnimationClip[];
-}
-
-export interface MaterialPaletteEntry {
-  color: string;
-  emissive?: string;
-  emissiveIntensity?: number;
-}
-
-export interface SpawnedRigInstance {
-  root: THREE.Group;
-  mixer: THREE.AnimationMixer | null;
-  actions: Map<string, THREE.AnimationAction>;
-  currentAnim: string;
-  muzzleNode: THREE.Object3D | null;
-  chestNode: THREE.Object3D | null;
-  laserLeftNode: THREE.Object3D | null;
-  laserRightNode: THREE.Object3D | null;
-  play(name: "idle" | "run" | "attack", fadeSec?: number): void;
-  flashHit(colorHex?: number): void;
-  updateFlash(dt: number): void;
-  applyPalette(palette: Record<string, MaterialPaletteEntry>): void;
 }
 
 export interface ZoneTextureBundle {
@@ -43,31 +30,64 @@ export interface ZoneTextureBundle {
   sign: THREE.Texture | null;
 }
 
+/** Per-unit visual sizing & hover tuning for HD-2D designer-toy figurines in 45° diorama camera */
+const UNIT_SPRITE_METRICS: Record<
+  string,
+  { height: number; shadowRadius: number; hoverHeight?: number }
+> = {
+  hero_rin: { height: 2.25, shadowRadius: 0.56 },
+  enemy_skitter: { height: 1.55, shadowRadius: 0.52 },
+  enemy_kite: { height: 1.75, shadowRadius: 0.50, hoverHeight: 0.55 },
+  enemy_ram: { height: 2.35, shadowRadius: 0.72 },
+  enemy_warden: { height: 2.15, shadowRadius: 0.56 },
+  enemy_hollow_blade: { height: 2.10, shadowRadius: 0.54 },
+  enemy_ox_mech: { height: 2.85, shadowRadius: 0.85 },
+  enemy_sniper: { height: 2.25, shadowRadius: 0.54 },
+  enemy_pyro: { height: 2.28, shadowRadius: 0.62 },
+  boss_kurogane: { height: 3.35, shadowRadius: 0.98 },
+  boss_vermilion: { height: 3.75, shadowRadius: 1.15 },
+  boss_matriarch: { height: 4.15, shadowRadius: 1.05, hoverHeight: 0.45 },
+};
+
 export class GameAssetLibrary {
   private gltfLoader = new GLTFLoader();
   private texLoader = new THREE.TextureLoader();
-  private models = new Map<string, LoadedModelTemplate>();
+  private props = new Map<string, LoadedPropTemplate>();
+  private sprites = new Map<string, THREE.Texture>();
   private zoneTextures = new Map<string, ZoneTextureBundle>();
 
   public async preloadAll(onProgress?: (msg: string) => void): Promise<void> {
-    const ids = all3dAssetIds();
+    const spriteIds = allSpriteAssetIds();
+    const propIds = all3dPropAssetIds();
+    const total = spriteIds.length + propIds.length;
     let loaded = 0;
 
+    // 1) Preload all 14 HD-2D Designer-Toy Sprites
     await Promise.all(
-      ids.map(async (id) => {
+      spriteIds.map(async (id) => {
         const url = resolveAssetUrl(id);
-        const gltf = await this.loadGltf(url);
-        this.models.set(id, {
-          assetId: id,
-          scene: gltf.scene,
-          animations: gltf.animations ?? [],
-        });
+        const tex = await this.loadTextureSafe(url);
+        if (tex) {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          this.sprites.set(id, tex);
+        }
         loaded++;
-        onProgress?.(`Loaded 3D rigs (${loaded}/${ids.length}): ${id}`);
+        onProgress?.(`正在加载角色美术资源 (${loaded}/${total})...`);
       })
     );
 
-    // Preload zone textures (gracefully fallback to B1 if a zone texture is still absent)
+    // 2) Preload 4 3D Cover Props (crate, fuel barrel, uplink terminal, bio-vat)
+    await Promise.all(
+      propIds.map(async (id) => {
+        const url = resolveAssetUrl(id);
+        const gltf = await this.loadGltf(url);
+        this.props.set(id, { assetId: id, scene: gltf.scene });
+        loaded++;
+        onProgress?.(`正在加载场景构件 (${loaded}/${total})...`);
+      })
+    );
+
+    // 3) Preload 4 Zone Texture Packs
     const fallbackZone = ZONES[0];
     const fbFloorA = await this.loadTextureSafe(fallbackZone.floorAPath);
     const fbFloorB = await this.loadTextureSafe(fallbackZone.floorBPath);
@@ -92,7 +112,7 @@ export class GameAssetLibrary {
         });
       })
     );
-    onProgress?.(`Ready — ${ids.length} Blender 3D rigs + ${ZONES.length} painted sectors loaded.`);
+    onProgress?.("资源已就绪");
   }
 
   public getZoneTextures(zoneId: string): ZoneTextureBundle {
@@ -102,163 +122,47 @@ export class GameAssetLibrary {
     );
   }
 
-  public spawnModel(assetId: string, scale = 1.0, outlineScale = 1.045): SpawnedRigInstance {
-    const tpl = this.models.get(assetId);
+  public getSpriteTexture(assetId: string): THREE.Texture {
+    return this.sprites.get(assetId) ?? this.makeFallbackTex("#a855f7");
+  }
+
+  public spawnUnitSprite(unit: UnitDef, overrideSpriteAssetId?: string, accentHex?: string): HD2DSpriteRig {
+    const texId = overrideSpriteAssetId ?? unit.spriteAssetId;
+    const baseTex = this.getSpriteTexture(texId);
+    const isHero = unit.id === "hero_rin";
+    const metrics = UNIT_SPRITE_METRICS[unit.id] ?? {
+      height: unit.isBoss ? 3.5 : 2.15,
+      shadowRadius: unit.collisionRadius * 1.15,
+    };
+    return createHD2DSpriteRig(baseTex, {
+      height: metrics.height,
+      isHeroAtlas: isHero,
+      shadowRadius: metrics.shadowRadius,
+      hoverHeight: metrics.hoverHeight ?? 0,
+      showFacingRing: isHero,
+      accentHex: accentHex ?? "#a855f7",
+    });
+  }
+
+  public spawnPropModel(assetId: string, scale = 1.0): THREE.Group {
+    const tpl = this.props.get(assetId);
     const root = new THREE.Group();
     if (!tpl) {
       const box = new THREE.Mesh(
-        new THREE.BoxGeometry(0.8, 1.4, 0.8),
-        new THREE.MeshToonMaterial({ color: 0xf43f5e })
+        new THREE.BoxGeometry(0.9, 1.1, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.3 })
       );
-      box.position.y = 0.7;
+      box.position.y = 0.55;
+      box.castShadow = true;
+      box.receiveShadow = true;
       root.add(box);
-      return {
-        root,
-        mixer: null,
-        actions: new Map(),
-        currentAnim: "",
-        muzzleNode: null,
-        chestNode: null,
-        laserLeftNode: null,
-        laserRightNode: null,
-        play() {},
-        flashHit() {},
-        updateFlash() {},
-        applyPalette() {},
-      };
+      return root;
     }
-
     const cloned = tpl.scene.clone(true);
     cloned.scale.setScalar(scale);
-    applyAnimeCelOutline(cloned, { outlineScale });
+    applyToyPropMaterial(cloned);
     root.add(cloned);
-
-    let muzzleNode: THREE.Object3D | null = null;
-    let chestNode: THREE.Object3D | null = null;
-    let laserLeftNode: THREE.Object3D | null = null;
-    let laserRightNode: THREE.Object3D | null = null;
-    const origState = new Map<
-      THREE.MeshToonMaterial | THREE.MeshBasicMaterial,
-      { color: THREE.Color; emissive?: THREE.Color; emissiveIntensity?: number }
-    >();
-
-    cloned.traverse((obj) => {
-      if (obj.name === "socket_muzzle") muzzleNode = obj;
-      if (obj.name === "socket_chest" || obj.name === "socket_core") chestNode = obj;
-      if (obj.name === "socket_laser_L") laserLeftNode = obj;
-      if (obj.name === "socket_laser_R") laserRightNode = obj;
-      const m = obj as THREE.Mesh;
-      if (m.isMesh && !obj.userData.__kirinoOutline) {
-        const mats = Array.isArray(m.material) ? m.material : [m.material];
-        // Clone materials per spawned instance so hit-flash & skin swaps only affect THIS unit!
-        const clonedMats = mats.map((mt) => {
-          const c = mt.clone();
-          if (c instanceof THREE.MeshToonMaterial) {
-            origState.set(c, {
-              color: c.color.clone(),
-              emissive: c.emissive.clone(),
-              emissiveIntensity: c.emissiveIntensity,
-            });
-          } else if (c instanceof THREE.MeshBasicMaterial) {
-            origState.set(c, {
-              color: c.color.clone(),
-            });
-          }
-          return c;
-        });
-        m.material = Array.isArray(m.material) ? clonedMats : clonedMats[0];
-      }
-    });
-
-    const mixer = tpl.animations.length > 0 ? new THREE.AnimationMixer(cloned) : null;
-    const actions = new Map<string, THREE.AnimationAction>();
-    if (mixer) {
-      for (const clip of tpl.animations) {
-        const act = mixer.clipAction(clip);
-        actions.set(clip.name, act);
-      }
-    }
-
-    let currentAnim = "";
-    let flashTimer = 0;
-
-    const inst: SpawnedRigInstance = {
-      root,
-      mixer,
-      actions,
-      currentAnim,
-      muzzleNode,
-      chestNode,
-      laserLeftNode,
-      laserRightNode,
-      play(name, fadeSec = 0.1) {
-        if (!mixer || name === currentAnim) return;
-        const next = actions.get(name);
-        if (!next) return;
-        const prev = actions.get(currentAnim);
-        next.reset();
-        if (name === "attack") {
-          next.setLoop(THREE.LoopOnce, 1);
-          next.clampWhenFinished = false;
-        } else {
-          next.setLoop(THREE.LoopRepeat, Infinity);
-        }
-        next.fadeIn(fadeSec).play();
-        if (prev && prev !== next) {
-          prev.fadeOut(fadeSec);
-        }
-        currentAnim = name;
-        inst.currentAnim = name;
-      },
-      flashHit(colorHex = 0xffffff) {
-        flashTimer = 0.095;
-        for (const mat of origState.keys()) {
-          mat.color.setHex(colorHex);
-          if (mat instanceof THREE.MeshToonMaterial) {
-            mat.emissive.setHex(colorHex);
-            mat.emissiveIntensity = colorHex === 0xffffff ? 0.72 : 0.52;
-          }
-        }
-      },
-      updateFlash(dt: number) {
-        if (flashTimer <= 0) return;
-        flashTimer -= dt;
-        if (flashTimer <= 0) {
-          for (const [mat, st] of origState.entries()) {
-            mat.color.copy(st.color);
-            if (mat instanceof THREE.MeshToonMaterial && st.emissive) {
-              mat.emissive.copy(st.emissive);
-              mat.emissiveIntensity = st.emissiveIntensity ?? 0;
-            }
-          }
-        }
-      },
-      applyPalette(palette) {
-        for (const [mat, st] of origState.entries()) {
-          const baseName = mat.name.split(".")[0];
-          const stripped = baseName.replace(/^mat_/, "");
-          const entry = palette[mat.name] ?? palette[baseName] ?? palette[stripped];
-          if (!entry) continue;
-          st.color.set(entry.color);
-          if (mat instanceof THREE.MeshToonMaterial && entry.emissive) {
-            st.emissive = new THREE.Color(entry.emissive);
-            st.emissiveIntensity = entry.emissiveIntensity ?? 1.15;
-          }
-          if (flashTimer <= 0) {
-            mat.color.copy(st.color);
-            if (mat instanceof THREE.MeshToonMaterial && st.emissive) {
-              mat.emissive.copy(st.emissive);
-              mat.emissiveIntensity = st.emissiveIntensity ?? 0;
-            }
-          }
-        }
-      },
-    };
-
-    if (actions.has("idle")) {
-      inst.play("idle", 0);
-    }
-    return inst;
+    return root;
   }
 
   private loadGltf(url: string): Promise<GLTF> {
@@ -272,26 +176,22 @@ export class GameAssetLibrary {
     return new Promise((resolve) => {
       this.texLoader.load(
         url,
-        (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace;
-          resolve(tex);
-        },
+        (tex) => resolve(tex),
         undefined,
         () => resolve(null)
       );
     });
   }
 
-  private makeFallbackTex(hex: string): THREE.DataTexture {
-    const c = new THREE.Color(hex);
-    const data = new Uint8Array([
-      Math.round(c.r * 255),
-      Math.round(c.g * 255),
-      Math.round(c.b * 255),
-      255,
-    ]);
-    const t = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-    t.needsUpdate = true;
-    return t;
+  private makeFallbackTex(hex: string): THREE.Texture {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = hex;
+    ctx.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
   }
 }

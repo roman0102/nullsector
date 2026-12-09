@@ -1,4 +1,4 @@
-# E04 Bounded BFS verified dungeon progression & Tactical Radio Operator callouts
+# E04 状态机校验的扇区流程与精简中文无线电通讯
 
 [world_init]
 actors = { rin = "alive", operator = "alive", matriarch = "alive" }
@@ -7,64 +7,64 @@ flags = []
 
 [[node]]
 id = "b1_transit_entry"
-title = "B1 · Rivergate Transit Entry"
+title = "B1 · 河门地下换乘站"
 requires = []
 effects = ["flags += 'entered_b1'"]
 dialogue = [
-  { speaker = "operator", text = "Link established, Rin. Security lockdown active across B1. Hold the uplink relay to unlock the lift." }
+  { speaker = "operator", text = "通信已接入。占领中继终端即可解锁前往下一层的电梯。" }
 ]
 
 [[node]]
 id = "b1_uplink_cleared"
-title = "B1 · Hold the Uplink Cleared"
+title = "B1 · 终端同步完成"
 requires = ["flags.contains('entered_b1')"]
 effects = ["flags += 'b1_cleared'", "items_owned += 'kestrel_rifle'"]
 dialogue = [
-  { speaker = "operator", text = "Uplink synced. Grab the Kestrel from the cache and drop down to Drowned Market." }
+  { speaker = "operator", text = "中继同步完毕，电梯已开启，准备下降至沉溺暗市。" }
 ]
 
 [[node]]
 id = "b2_market_vault"
-title = "B2 · Drowned Market Vault"
+title = "B2 · 沉溺霓虹暗市"
 requires = ["flags.contains('b1_cleared')"]
 effects = ["flags += 'b2_cleared'", "items_owned += 'breaker_shotgun'"]
 dialogue = [
-  { speaker = "operator", text = "Watch the flooded aisles—Warden squads and Hollow Dolls are sweeping the market." }
+  { speaker = "operator", text = "前方暗市戒备森严，小心影忍的突袭与狙击锁定。" }
 ]
 
 [[node]]
 id = "b3_hydro_ram_warning"
-title = "B3 · Hydroponic Vault Elite Alert"
+title = "B3 · 生物水培穹顶"
 requires = ["flags.contains('b2_cleared')"]
 effects = ["flags += 'b3_cleared'", "items_owned += 'lance_railgun'"]
 dialogue = [
-  { speaker = "operator", text = "Ram. When it revs, get out of its lane. Let it hit the wall." }
+  { speaker = "operator", text = "注意重盾兵蓄力冲锋，利用 Shift 冲刺闪开路线。" }
 ]
 
 [[node]]
 id = "b2_boss_kurogane"
-title = "B2 · Kurogane Market Shogun Alert"
+title = "B2 · 黑钢将军现身"
 requires = ["flags.contains('b1_cleared')"]
 effects = ["flags += 'kurogane_defeated'"]
 dialogue = [
-  { speaker = "operator", text = "Heavy cryo signature ahead! Kurogane's cyber-shogun exo-rig guards the market lift—Shift-dash out of his Iaido slash lanes!" }
+  { speaker = "operator", text = "高能寒冰反应！暗市将军「黑钢」已封锁出口，注意闪避居合斩。" }
 ]
 
 [[node]]
 id = "b3_boss_vermilion"
-title = "B3 · Vermilion Bio-Hydra Alert"
+title = "B3 · 赤炼九头蛇苏醒"
 requires = ["flags.contains('b2_cleared')"]
 effects = ["flags += 'vermilion_defeated'"]
 dialogue = [
-  { speaker = "operator", text = "Quadruped siege walker online! Vermilion is superheating its bio-reactor—hit it with Frostbite cryo rounds and watch the twin thermal lances!" }
+  { speaker = "operator", text = "重型炮击机甲「赤炼」启动，小心双肩热能光束扫射！" }
 ]
 
 [[node]]
 id = "b4_core_matriarch"
-title = "B4 · The Hollow Core Boss"
+title = "B4 · 主脑母体"
 hidden = true
 requires = ["flags.contains('b3_cleared')", "actors.matriarch == 'alive'"]
 effects = ["actors.matriarch = 'dead'", "flags += 'sector_cleared'"]
 dialogue = [
-  { speaker = "operator", text = "Thermal spike in the Core—it's the Matriarch. Track her six emitter pods and save Overdrive for phase two!" }
+  { speaker = "operator", text = "已抵达零号核心，主脑「母体」已激活——留好超频应对二阶段！" }
 ]

@@ -883,5 +883,264 @@ require_alpha = true
 max_file_kb = 256
 aspect_ratio = "1:1"
 
+# ---- 7. v0.5 HD-2D Designer-Toy Multi-Direction Hero Atlases & Enemy/Boss Sprites ----
+[[asset]]
+id = "sprite_hero_rin_classic"
+name = "Seinorin 8-Dir HD-2D Sprite Sheet (Classic)"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_hero_rin_classic.png"
+entity_ref = "skin.skin_unit07_classic"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "8dir", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 2560
+max_width_px = 2560
+min_height_px = 1024
+max_height_px = 1024
+require_alpha = true
+max_file_kb = 2560
+
+[[asset]]
+id = "sprite_hero_rin_valkyrie"
+name = "Seinorin 8-Dir HD-2D Sprite Sheet (Valkyrie Frost)"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_hero_rin_valkyrie.png"
+entity_ref = "skin.skin_cryo_valkyrie"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "8dir", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 2560
+max_width_px = 2560
+min_height_px = 1024
+max_height_px = 1024
+require_alpha = true
+max_file_kb = 2560
+
+[[asset]]
+id = "sprite_hero_rin_phantom"
+name = "Seinorin 8-Dir HD-2D Sprite Sheet (Phantom Zero)"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_hero_rin_phantom.png"
+entity_ref = "skin.skin_crimson_phantom"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "8dir", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 2560
+max_width_px = 2560
+min_height_px = 1024
+max_height_px = 1024
+require_alpha = true
+max_file_kb = 2560
+
+[[asset]]
+id = "sprite_enemy_skitter"
+name = "Skitter Spider-Drone HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_enemy_skitter.png"
+entity_ref = "unit.enemy_skitter"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "enemy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_enemy_kite"
+name = "Kite Interceptor Drone HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_enemy_kite.png"
+entity_ref = "unit.enemy_kite"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "enemy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_enemy_ram"
+name = "Ram Riot-Charger HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_enemy_ram.png"
+entity_ref = "unit.enemy_ram"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "enemy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_enemy_warden"
+name = "Warden Enforcer HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_enemy_warden.png"
+entity_ref = "unit.enemy_warden"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "enemy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_enemy_hollow_blade"
+name = "Hollow Blade Assassin HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_enemy_hollow_blade.png"
+entity_ref = "unit.enemy_hollow_blade"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "enemy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_enemy_ox_mech"
+name = "Ox Mech Heavy Gunner HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_enemy_ox_mech.png"
+entity_ref = "unit.enemy_ox_mech"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "enemy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_enemy_sniper"
+name = "Specter Rail-Sniper HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_enemy_sniper.png"
+entity_ref = "unit.enemy_sniper"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "enemy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_enemy_pyro"
+name = "Cinder Pyro Trooper HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_enemy_pyro.png"
+entity_ref = "unit.enemy_pyro"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "enemy", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 512
+max_width_px = 512
+min_height_px = 512
+max_height_px = 512
+require_power_of_two = true
+require_alpha = true
+max_file_kb = 640
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_boss_kurogane"
+name = "Kurogane Shogun Boss HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_boss_kurogane.png"
+entity_ref = "unit.boss_kurogane"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "boss", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 768
+max_width_px = 768
+min_height_px = 768
+max_height_px = 768
+require_alpha = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_boss_vermilion"
+name = "Vermilion Hydra Mech Boss HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_boss_vermilion.png"
+entity_ref = "unit.boss_vermilion"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "boss", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 768
+max_width_px = 768
+min_height_px = 768
+max_height_px = 768
+require_alpha = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+[[asset]]
+id = "sprite_boss_matriarch"
+name = "The Matriarch Final Boss HD-2D Sprite"
+asset_kind = "2d"
+category = "sprite"
+path = "art/sprites/sprite_boss_matriarch.png"
+entity_ref = "unit.boss_matriarch"
+license = "CC0-1.0"
+tags = ["sprite", "hd2d", "boss", "rgba", "nano-banana-3"]
+[asset.budget]
+min_width_px = 768
+max_width_px = 768
+min_height_px = 768
+max_height_px = 768
+require_alpha = true
+max_file_kb = 1024
+aspect_ratio = "1:1"
+
+
 
 

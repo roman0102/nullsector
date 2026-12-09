@@ -1,11 +1,16 @@
 /**
- * NULLSECTOR — Complete 60fps Three.js Top-Down Bullet-Hell Roguelite Engine
- * Reads ALL stats, assets, element relations, and radio callouts from Kirino Go (`KIRINO_DB`).
+ * 零号扇区（NULLSECTOR v0.5）核心游戏引擎
+ * HD-2D 潮玩手办多向角色 × 真实阴影 PBR 赛博场景 × UnrealBloom 泛光 × 零溜冰手感
  */
 
 import * as THREE from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ProceduralAudioEngine, type SkillSfxId, type WeaponSfxId } from "../audio/proceduralAudio";
-import { GameAssetLibrary, type SpawnedRigInstance } from "../render/assetLoader";
+import { GameAssetLibrary } from "../render/assetLoader";
+import type { HD2DSpriteRig } from "../render/hd2dSprite";
 import {
   createBossLaserBeam,
   createRamTelegraphStrip,
@@ -15,6 +20,7 @@ import {
 import {
   computeDamage,
   ECONOMY_RULES,
+  ELEMENT_LABELS_ZH,
   getStoryLine,
   IMPLANTS,
   META_UPGRADES,
@@ -26,7 +32,6 @@ import {
   type ImplantDef,
   type MetaUpgradeDef,
   type SkillDef,
-  type SkinDef,
   type UnitDef,
   type WeaponDef,
   type ZoneDef,
@@ -52,7 +57,7 @@ interface Bullet {
   slowDuration: number;
   splashRadius: number;
   life: number;
-  mesh: THREE.Mesh;
+  mesh: THREE.Object3D;
 }
 
 interface EnemyActor {
@@ -89,7 +94,7 @@ interface EnemyActor {
   laserSweepDir: number;
   laserDamageCd: number;
   laserBeams?: [BossLaserBeamHandle, BossLaserBeamHandle];
-  rig: SpawnedRigInstance;
+  rig: HD2DSpriteRig;
   telegraphLine?: THREE.Mesh;
 }
 
@@ -128,6 +133,12 @@ interface BeamFx {
   maxLife: number;
 }
 
+interface AfterimageFx {
+  mesh: THREE.Mesh;
+  life: number;
+  maxLife: number;
+}
+
 interface PickupOrb {
   x: number;
   z: number;
@@ -138,11 +149,19 @@ interface PickupOrb {
 }
 
 export interface HudCallbacks {
-  onStatus(text: string): void;
+  onObjective(text: string): void;
+  onUplinkProgress(pct: number, visible: boolean): void;
   onAlert(title: string, sub: string, durationSec?: number): void;
   onRadio(text: string): void;
   onFloorChanged(zone: ZoneDef): void;
   onGameEnd(victory: boolean, score: number, kills: number, floorIdx: number): void;
+}
+
+function lerpAngle(current: number, target: number, alpha: number): number {
+  let diff = target - current;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * alpha;
 }
 
 export class NullsectorEngine {
@@ -150,6 +169,8 @@ export class NullsectorEngine {
   private minimapCanvas: HTMLCanvasElement;
   private minimapCtx: CanvasRenderingContext2D;
   private renderer: THREE.WebGLRenderer;
+  private composer: EffectComposer | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private assets: GameAssetLibrary;
@@ -161,19 +182,24 @@ export class NullsectorEngine {
   private floorIndex = 1;
   private runSeed = 248;
 
-  // Lights & Muzzle Flash VFX
+  // Lights, Aim Guide, Ambient Dust & Muzzle Flash VFX
+  private hemiLight: THREE.HemisphereLight;
   private ambientLight: THREE.AmbientLight;
   private keyLight: THREE.DirectionalLight;
   private playerLight: THREE.PointLight;
   private muzzleLight: THREE.PointLight;
   private muzzleFlashSprite: THREE.Sprite;
   private muzzleFlashTimer = 0;
+  private aimGuideLine: THREE.Line;
+  private aimGuideMat: THREE.LineBasicMaterial;
+  private ambientMotes: THREE.Points;
+  private moteOffsets: Float32Array;
 
-  // Player (Seinorin)
+  // Player (星野凛)
   private playerDef: UnitDef;
-  private playerRig: SpawnedRigInstance | null = null;
+  private playerRig: HD2DSpriteRig | null = null;
   private playerPos = new THREE.Vector3(0, 0, 0);
-  private playerAimAngle = Math.PI;
+  private playerAimAngle = 0; // 0 = South facing camera (adorable hero reveal on spawn!)
   private playerHp = 150;
   private playerMaxHp = 150;
   private playerEnergy = 100;
@@ -184,8 +210,10 @@ export class NullsectorEngine {
   private dashDirX = 0;
   private dashDirZ = 1;
   private dashTrailAcc = 0;
+  private footDustAcc = 0;
+  private lastMouseMoveMs = 0;
 
-  // Weapons, Skills & Kirino Cyber-Implants
+  // Weapons, Skills & Implants
   private weaponIdx = 0;
   private ammo: number[] = [];
   private fireCooldown = 0;
@@ -202,12 +230,13 @@ export class NullsectorEngine {
   private bullets: Bullet[] = [];
   private particles: Particle[] = [];
   private beams: BeamFx[] = [];
+  private afterimages: AfterimageFx[] = [];
   private pickups: PickupOrb[] = [];
   private fxGroup = new THREE.Group();
   private nextEnemyId = 1;
 
   // Floor objective state
-  private uplinkProgress = 0; // 0..100
+  private uplinkProgress = 0;
   private uplinkDone = false;
   private uplinkSpawnTimer = 0;
   private bossAlive = false;
@@ -215,7 +244,7 @@ export class NullsectorEngine {
   private liftUnlocked = false;
   private ramWarningShown = false;
 
-  // Score & juice (hitstop + slow-motion kill dilation!)
+  // Score & juice
   private score = 0;
   private scrap = 0;
   private kills = 0;
@@ -228,18 +257,20 @@ export class NullsectorEngine {
 
   // Input
   private keys = new Set<string>();
-  private mouseNdc = new THREE.Vector2(0, 0);
+  private mouseNdc = new THREE.Vector2(0, -0.15);
   private mouseDown = false;
   private raycaster = new THREE.Raycaster();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  private aimWorld = new THREE.Vector3(0, 0, -5);
+  private aimWorld = new THREE.Vector3(0, 0, 3);
   private muted = false;
 
-  // Shared geometries for blazing-fast 60fps bullet-hell rendering
-  private bulletGeoPlayer = new THREE.SphereGeometry(0.14, 8, 6);
-  private bulletGeoEnemy = new THREE.SphereGeometry(0.22, 10, 8);
-  private bulletOutlineMat = new THREE.MeshBasicMaterial({ color: 0x090b0f, side: THREE.BackSide });
-  private particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+  // Shared geometries for luminous dual-layer bullets & particles
+  private bulletCorePlayerGeo = new THREE.CapsuleGeometry(0.075, 0.34, 4, 8);
+  private bulletHaloPlayerGeo = new THREE.CapsuleGeometry(0.145, 0.42, 4, 8);
+  private bulletCoreEnemyGeo = new THREE.SphereGeometry(0.125, 10, 8);
+  private bulletHaloEnemyGeo = new THREE.SphereGeometry(0.24, 12, 8);
+  private bulletCoreWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  private particleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
   private pickupGeo = new THREE.OctahedronGeometry(0.24, 0);
 
   // Lifecycle & Persistent Core Lab Store
@@ -252,7 +283,9 @@ export class NullsectorEngine {
   private meta = new MetaProgressionStore();
   private metaLabOpen = false;
 
-  // HUD, Implant Terminal & Core Lab DOM refs
+  // HUD, Crosshair, Implant & Core Lab DOM refs
+  private elCrosshair = document.getElementById("custom-crosshair")!;
+  private elTitleHeroImg = document.querySelector(".title-hero-img") as HTMLImageElement | null;
   private elPortraitFrame = document.getElementById("portrait-frame")!;
   private elPortraitBase = document.getElementById("hud-portrait-base") as HTMLImageElement;
   private elPortraitValkyrie = document.getElementById("hud-portrait-valkyrie") as HTMLImageElement;
@@ -313,42 +346,53 @@ export class NullsectorEngine {
     this.cb = cb;
     this.playerDef = UNITS.get("hero_rin")!;
 
+    // Align capsule bullets horizontally along +Z flight axis
+    this.bulletCorePlayerGeo.rotateX(Math.PI / 2);
+    this.bulletHaloPlayerGeo.rotateX(Math.PI / 2);
+
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color("#091114");
-    this.scene.fog = new THREE.FogExp2("#091114", 0.022);
+    this.scene.background = new THREE.Color("#121a24");
+    this.scene.fog = new THREE.FogExp2("#121a24", 0.017);
     this.scene.add(this.fxGroup);
 
-    // Signature Hollowcore 60° top-down angled tactical perspective camera
-    this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 140);
-    this.camera.position.set(0, 17.5, 11.5);
-    this.camera.lookAt(0, 0, 0);
+    // Closer 45° designer-toy diorama telephoto camera (makes Seinorin ~1.6x larger & super crisp!)
+    this.camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.5, 140);
+    this.camera.position.set(0, 11.4, 10.6);
+    this.camera.lookAt(0, 0.6, 0);
 
-    this.ambientLight = new THREE.AmbientLight(0x88b4b0, 1.35);
+    // Balanced studio designer-toy lighting rig (preserves silky hair highlights & crisp shadows)
+    this.hemiLight = new THREE.HemisphereLight(0xd6ebff, 0x1a2033, 0.86);
+    this.scene.add(this.hemiLight);
+
+    this.ambientLight = new THREE.AmbientLight(0x9bb8d4, 0.42);
     this.scene.add(this.ambientLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff6e8, 2.1);
-    this.keyLight.position.set(14, 28, 12);
+    this.keyLight = new THREE.DirectionalLight(0xfff5e8, 1.48);
+    this.keyLight.position.set(11, 22, 10);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
+    this.keyLight.shadow.bias = -0.0005;
     const sc = this.keyLight.shadow.camera;
-    sc.left = -28;
-    sc.right = 28;
-    sc.top = 28;
-    sc.bottom = -28;
+    sc.left = -15;
+    sc.right = 15;
+    sc.top = 15;
+    sc.bottom = -15;
     this.scene.add(this.keyLight);
 
-    this.playerLight = new THREE.PointLight(0xa855f7, 8, 10, 1.5);
+    this.playerLight = new THREE.PointLight(0xa855f7, 11, 14, 1.5);
     this.scene.add(this.playerLight);
 
-    // Dynamic 90s anime cel muzzle flash billboard + momentary muzzle PointLight!
-    this.muzzleLight = new THREE.PointLight(0xfde047, 0, 9.5, 1.8);
+    // Dynamic muzzle flash billboard + momentary dynamic muzzle light
+    this.muzzleLight = new THREE.PointLight(0xfde047, 0, 10, 1.7);
     this.scene.add(this.muzzleLight);
     const flashMat = new THREE.SpriteMaterial({
       map: getMuzzleFlashTexture(),
@@ -356,15 +400,91 @@ export class NullsectorEngine {
       transparent: true,
       opacity: 0.96,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     });
     this.muzzleFlashSprite = new THREE.Sprite(flashMat);
     this.muzzleFlashSprite.visible = false;
     this.scene.add(this.muzzleFlashSprite);
 
+    // Sleek ground tactical aiming laser guide (from Seinorin toward cursor)
+    const aimGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.08, 0),
+      new THREE.Vector3(0, 0.08, 3.5),
+    ]);
+    this.aimGuideMat = new THREE.LineBasicMaterial({
+      color: 0xa855f7,
+      transparent: true,
+      opacity: 0.48,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.aimGuideLine = new THREE.Line(aimGeo, this.aimGuideMat);
+    this.scene.add(this.aimGuideLine);
+
+    // Atmospheric floating luminous dust motes around the diorama camera
+    const moteCount = 48;
+    this.moteOffsets = new Float32Array(moteCount * 3);
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      this.moteOffsets[i * 3] = (Math.random() - 0.5) * 24;
+      this.moteOffsets[i * 3 + 1] = 0.4 + Math.random() * 4.2;
+      this.moteOffsets[i * 3 + 2] = (Math.random() - 0.5) * 20;
+      motePos[i * 3] = this.moteOffsets[i * 3];
+      motePos[i * 3 + 1] = this.moteOffsets[i * 3 + 1];
+      motePos[i * 3 + 2] = this.moteOffsets[i * 3 + 2];
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+      color: 0xc4b5fd,
+      size: 0.14,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.ambientMotes = new THREE.Points(moteGeo, moteMat);
+    this.scene.add(this.ambientMotes);
+
+    // Half-resolution hardware-adaptive UnrealBloom post-processing (60fps on GPUs, instant fallback on SwiftShader)
+    try {
+      const gl = this.renderer.getContext();
+      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+      const gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? "") : "";
+      const isSoftwareGpu = /swiftshader|llvmpipe|software/i.test(gpuName);
+      if (!isSoftwareGpu) {
+        const composer = new EffectComposer(this.renderer);
+        composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        composer.addPass(new RenderPass(this.scene, this.camera));
+        const bloom = new UnrealBloomPass(
+          new THREE.Vector2(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5)),
+          0.36,
+          0.52,
+          0.85
+        );
+        composer.addPass(bloom);
+        composer.addPass(new OutputPass());
+        this.composer = composer;
+        this.bloomPass = bloom;
+      }
+    } catch {
+      this.composer = null;
+      this.bloomPass = null;
+    }
+
     this.buildStaticHudSlots();
     this.bindImplantTerminal();
     this.bindMetaLab();
     this.bindInput();
+    this.applyActiveSkin();
+  }
+
+  private renderScene(): void {
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   public startRun(startFloor = 1, seed = Math.floor(Math.random() * 9000) + 100): void {
@@ -387,10 +507,13 @@ export class NullsectorEngine {
     this.dashTimer = 0;
     this.dashCooldown = 0;
     this.dashTrailAcc = 0;
+    this.footDustAcc = 0;
+    this.playerAimAngle = 0; // Start facing camera so Seinorin greets the player cleanly!
     this.installedImplants.clear();
     this.elImplantOverlay.classList.add("hidden");
     this.elMetaOverlay.classList.add("hidden");
     this.elDamageLayer.innerHTML = "";
+    this.elCrosshair.classList.remove("hidden");
     this.syncImplantHud();
     this.playerMaxHp = this.playerDef.baseHp + mb.bonusMaxHp;
     this.playerHp = this.playerMaxHp;
@@ -402,8 +525,9 @@ export class NullsectorEngine {
     this.reloadTimer = 0;
     this.fireCooldown = 0;
 
+    const skin = this.meta.getEquippedSkin();
     if (!this.playerRig) {
-      this.playerRig = this.assets.spawnModel(this.playerDef.assetId, 1.0, 1.045);
+      this.playerRig = this.assets.spawnUnitSprite(this.playerDef, skin.spriteAssetId, skin.auraHex);
       this.scene.add(this.playerRig.root);
     }
     this.applyActiveSkin();
@@ -438,14 +562,12 @@ export class NullsectorEngine {
   public applyActiveSkin(): void {
     const skin = this.meta.getEquippedSkin();
     this.playerLight.color.set(skin.auraHex);
+    this.aimGuideMat.color.set(skin.auraHex);
+    if (this.elTitleHeroImg && skin.portraitPath) {
+      this.elTitleHeroImg.src = skin.portraitPath;
+    }
     if (this.playerRig) {
-      this.playerRig.applyPalette({
-        outfit_black: { color: skin.outfitHex },
-        hair_white: { color: skin.hairHex },
-        lavender: { color: skin.tipHex },
-        violet: { color: skin.accentHex, emissive: skin.accentHex, emissiveIntensity: 1.25 },
-        gun: { color: skin.gunHex },
-      });
+      this.playerRig.setSpriteTexture(this.assets.getSpriteTexture(skin.spriteAssetId), skin.auraHex);
     }
     if (this.running) {
       this.syncHud();
@@ -461,6 +583,7 @@ export class NullsectorEngine {
       this.keys.clear();
     }
     this.metaLabOpen = true;
+    this.elCrosshair.classList.add("hidden");
     this.renderMetaLab();
     this.elMetaOverlay.classList.remove("hidden");
     this.audio.playRadioBeep();
@@ -472,6 +595,7 @@ export class NullsectorEngine {
     this.elMetaOverlay.classList.add("hidden");
     if (this.running && !this.ended && this.elImplantOverlay.classList.contains("hidden")) {
       this.paused = false;
+      this.elCrosshair.classList.remove("hidden");
     }
   }
 
@@ -497,6 +621,7 @@ export class NullsectorEngine {
     if (len > 0.01) {
       this.dashDirX = dx / len;
       this.dashDirZ = dz / len;
+      this.playerAimAngle = Math.atan2(this.dashDirX, this.dashDirZ);
     } else {
       this.dashDirX = Math.sin(this.playerAimAngle);
       this.dashDirZ = Math.cos(this.playerAimAngle);
@@ -504,16 +629,24 @@ export class NullsectorEngine {
 
     const mb = this.meta.getBonuses();
     const skin = this.meta.getEquippedSkin();
-    this.dashTimer = 0.22;
-    this.dashCooldown = 1.4 * mb.dashCdMult;
+    this.dashTimer = 0.21;
+    this.dashCooldown = 1.35 * mb.dashCdMult;
     this.dashTrailAcc = 0;
     this.invulnTimer = Math.max(this.invulnTimer, 0.28 + mb.dashIframesBonus);
     this.audio.playDash();
     this.playerRig?.flashHit(new THREE.Color(skin.auraHex).getHex());
-    this.spawnSparks(this.playerPos.x, 0.9, this.playerPos.z, skin.auraHex, 12);
-    this.spawnShockRing(this.playerPos.x, this.playerPos.z, 1.8, new THREE.Color(skin.auraHex).getHex(), 0.22);
-    this.spawnDamagePop(this.playerPos.x, 1.9, this.playerPos.z, "DASH", "chill");
+    this.spawnAfterimage(skin.auraHex);
+    this.spawnSparks(this.playerPos.x, 0.7, this.playerPos.z, skin.auraHex, 10);
+    this.spawnShockRing(this.playerPos.x, this.playerPos.z, 1.65, new THREE.Color(skin.auraHex).getHex(), 0.22);
+    this.spawnDamagePop(this.playerPos.x, 2.0, this.playerPos.z, "相位冲刺", "chill");
     return true;
+  }
+
+  private spawnAfterimage(colorHex: string): void {
+    if (!this.playerRig) return;
+    const ghost = this.playerRig.createAfterimage(colorHex);
+    this.fxGroup.add(ghost);
+    this.afterimages.push({ mesh: ghost, life: 0.24, maxLife: 0.24 });
   }
 
   public getBuildModifiers(): BuildModifiers {
@@ -579,6 +712,7 @@ export class NullsectorEngine {
     this.keys.clear();
     this.draftIsFree = freeDraft;
     this.pendingFloorAdvance = nextFloorOnClose;
+    this.elCrosshair.classList.add("hidden");
     this.rollDraftChoices();
     this.renderImplantTerminal();
     this.elImplantOverlay.classList.remove("hidden");
@@ -589,6 +723,9 @@ export class NullsectorEngine {
     if (!this.paused && this.elImplantOverlay.classList.contains("hidden")) return;
     this.paused = false;
     this.elImplantOverlay.classList.add("hidden");
+    if (this.running && !this.ended && !this.metaLabOpen) {
+      this.elCrosshair.classList.remove("hidden");
+    }
     const nextFloor = this.pendingFloorAdvance;
     this.pendingFloorAdvance = null;
     if (advanceIfPending && nextFloor !== null && nextFloor <= ZONES.length) {
@@ -616,7 +753,6 @@ export class NullsectorEngine {
     const prev = this.installedImplants.get(imp.id) ?? 0;
     this.installedImplants.set(imp.id, prev + 1);
 
-    // Apply immediate stat bonuses (e.g. Capacitor Bank +35 Max EN!)
     const mods = this.getBuildModifiers();
     const newMaxEn = this.playerDef.baseEnergy + mods.maxEnergyBonus;
     const enDelta = Math.max(0, newMaxEn - this.playerMaxEnergy);
@@ -626,11 +762,7 @@ export class NullsectorEngine {
     this.audio.playImplantInstall();
     this.syncImplantHud();
     this.syncHud();
-    this.cb.onAlert(
-      `${imp.name.toUpperCase()} INSTALLED`,
-      `STACK x${prev + 1} · ACTIVE ACROSS ALL 6 WEAPONS`,
-      2.2
-    );
+    this.cb.onAlert(`已装载「${imp.name}」`, `当前叠加 ×${prev + 1}`, 2.0);
     return true;
   }
 
@@ -680,19 +812,32 @@ export class NullsectorEngine {
     this.floor = buildDungeonFloor(zone, this.runSeed, this.assets);
     this.scene.add(this.floor.group);
 
-    // Per-zone 90s OVA atmosphere & synth BGM
+    // Diorama cyber lighting & atmosphere per sector
     this.scene.background = new THREE.Color(zone.fogHex);
-    this.scene.fog = new THREE.FogExp2(zone.fogHex, 0.019);
-    this.ambientLight.color.set(zone.ambientHex).lerp(new THREE.Color("#ffffff"), 0.45);
+    this.scene.fog = new THREE.FogExp2(zone.fogHex, 0.016);
+    this.hemiLight.color.set(zone.accentHex).lerp(new THREE.Color("#e8f3ff"), 0.72);
+    this.hemiLight.groundColor.set(zone.fogHex);
+    this.ambientLight.color.set(zone.ambientHex).lerp(new THREE.Color("#ffffff"), 0.55);
+    (this.ambientMotes.material as THREE.PointsMaterial).color
+      .set(zone.accentHex)
+      .lerp(new THREE.Color("#ffffff"), 0.45);
     this.audio.startZoneBgm(zone.floorIndex, zone.bgmBpm);
 
-    // Spawn Seinorin in Start room
+    // Spawn 星野凛 in Start room facing camera
     const startRoom = this.floor.rooms[0];
     this.playerPos.set(startRoom.x, 0, startRoom.z);
     if (this.playerRig) {
       this.playerRig.root.position.copy(this.playerPos);
+      this.playerRig.updateMotion(0.016, {
+        facingAngle: this.playerAimAngle,
+        moving: false,
+        speedRatio: 0,
+        moveX: 0,
+        moveZ: 0,
+      });
     }
-    this.camera.position.set(startRoom.x, 17.5, startRoom.z + 11.5);
+    this.camera.position.set(startRoom.x, 11.4, startRoom.z + 10.6);
+    this.camera.lookAt(startRoom.x, 0.6, startRoom.z - 0.2);
 
     // Reset objectives
     this.uplinkProgress = 0;
@@ -703,6 +848,7 @@ export class NullsectorEngine {
     this.liftUnlocked = false;
     this.ramWarningShown = false;
     this.elBoss.classList.add("hidden");
+    this.cb.onUplinkProgress(0, false);
 
     // Populate sector enemies per room
     for (const r of this.floor.rooms) {
@@ -732,15 +878,15 @@ export class NullsectorEngine {
 
     this.cb.onFloorChanged(zone);
     this.cb.onAlert(
-      zone.name.toUpperCase(),
+      zone.name,
       zone.floorIndex === 4
-        ? "HOLD UPLINK · TERMINATE THE MATRIARCH"
+        ? "击破最终首领「母体」"
         : zone.floorIndex === 3
-          ? "HOLD UPLINK · DEFEAT VERMILION BIO-HYDRA"
+          ? "占领中继 · 击败「赤炼」"
           : zone.floorIndex === 2
-            ? "HOLD UPLINK · DEFEAT SHOGUN KUROGANE"
-            : "HOLD THE UPLINK RING TO UNLOCK LIFT",
-      3.0
+            ? "占领中继 · 击败「黑钢」"
+            : "占领中继终端以开启电梯",
+      2.6
     );
 
     const storyMap: Record<number, string> = {
@@ -781,7 +927,7 @@ export class NullsectorEngine {
     if (!def) return null;
     const scaleMult = def.isBoss ? 1.0 : 1.0 + (this.floorIndex - 1) * 0.22;
     const maxHp = Math.round(def.baseHp * scaleMult);
-    const rig = this.assets.spawnModel(def.assetId, 1.0, def.isBoss ? 1.032 : 1.045);
+    const rig = this.assets.spawnUnitSprite(def);
     rig.root.position.set(x, 0, z);
     this.scene.add(rig.root);
 
@@ -872,6 +1018,11 @@ export class NullsectorEngine {
     this.particles = [];
     for (const bm of this.beams) this.fxGroup.remove(bm.mesh);
     this.beams = [];
+    for (const af of this.afterimages) {
+      this.fxGroup.remove(af.mesh);
+      (af.mesh.material as THREE.Material).dispose();
+    }
+    this.afterimages = [];
     for (const pk of this.pickups) this.fxGroup.remove(pk.mesh);
     this.pickups = [];
     this.muzzleFlashSprite.visible = false;
@@ -885,13 +1036,13 @@ export class NullsectorEngine {
     this.lastTime = now;
 
     if (this.ended || this.paused) {
-      this.renderer.render(this.scene, this.camera);
+      this.renderScene();
       return;
     }
 
     if (this.hitstop > 0) {
       this.hitstop -= rawDt;
-      this.renderer.render(this.scene, this.camera);
+      this.renderScene();
       return;
     }
 
@@ -905,7 +1056,7 @@ export class NullsectorEngine {
     }
 
     this.update(simDt);
-    this.renderer.render(this.scene, this.camera);
+    this.renderScene();
     this.drawMinimap();
   }
 
@@ -923,9 +1074,10 @@ export class NullsectorEngine {
       if (this.muzzleFlashTimer <= 0) {
         this.muzzleFlashSprite.visible = false;
         this.muzzleLight.intensity = 0;
+        this.elCrosshair.classList.remove("firing");
       } else {
         const f = this.muzzleFlashTimer / 0.065;
-        this.muzzleLight.intensity = 14 * f;
+        this.muzzleLight.intensity = 16 * f;
         (this.muzzleFlashSprite.material as THREE.SpriteMaterial).opacity = f;
       }
     }
@@ -936,14 +1088,13 @@ export class NullsectorEngine {
     for (let i = 0; i < this.skillCooldowns.length; i++) {
       if (this.skillCooldowns[i] > 0) this.skillCooldowns[i] = Math.max(0, this.skillCooldowns[i] - dt);
     }
-    // Passive energy recharge (boosted by Capacitor Bank!)
+
     const mods = this.getBuildModifiers();
     this.playerEnergy = Math.min(
       this.playerMaxEnergy,
       this.playerEnergy + dt * (7.5 + (mods.hasArcSiphon ? 2.5 : 0))
     );
 
-    // Reload tick
     if (this.reloadTimer > 0) {
       this.reloadTimer -= dt;
       if (this.reloadTimer <= 0) {
@@ -952,25 +1103,28 @@ export class NullsectorEngine {
       }
     }
 
-    // 1) Player Shift Dodge Dash OR WASD movement (boosted by Nano-Leech moveSpeedMult!)
+    // 1) Crisp Zero-Skating Movement & Shift Dodge Dash
     let moving = false;
+    let moveX = 0;
+    let moveZ = 0;
+    let speedRatio = 0;
+
     if (this.dashTimer > 0) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
-      const dashSpd = 18.5 * Math.min(1.25, mods.moveSpeedMult);
+      const dashSpd = 19.0 * Math.min(1.25, mods.moveSpeedMult);
       this.playerPos.x += this.dashDirX * dashSpd * dt;
       this.playerPos.z += this.dashDirZ * dashSpd * dt;
       this.floor.resolveCircle(this.playerPos, this.playerDef.collisionRadius);
       moving = true;
+      moveX = this.dashDirX;
+      moveZ = this.dashDirZ;
+      speedRatio = 2.0;
       this.dashTrailAcc += dt;
-      if (this.dashTrailAcc >= 0.035) {
+      if (this.dashTrailAcc >= 0.048) {
         this.dashTrailAcc = 0;
-        this.spawnSparks(
-          this.playerPos.x,
-          0.95,
-          this.playerPos.z,
-          Math.random() < 0.5 ? "#38bdf8" : "#a855f7",
-          4
-        );
+        const skin = this.meta.getEquippedSkin();
+        this.spawnAfterimage(skin.auraHex);
+        this.spawnSparks(this.playerPos.x, 0.4, this.playerPos.z, skin.auraHex, 3);
       }
     } else {
       let mx = 0;
@@ -984,61 +1138,125 @@ export class NullsectorEngine {
         const len = Math.hypot(mx, mz);
         mx /= len;
         mz /= len;
+        moveX = mx;
+        moveZ = mz;
         const speed = this.playerDef.moveSpeed * mods.moveSpeedMult;
+        speedRatio = mods.moveSpeedMult;
         this.playerPos.x += mx * speed * dt;
         this.playerPos.z += mz * speed * dt;
         this.floor.resolveCircle(this.playerPos, this.playerDef.collisionRadius);
+
+        // Grounded boot-step dust puffs every ~0.18s (eliminates floating/skating feel!)
+        this.footDustAcc += dt;
+        if (this.footDustAcc >= 0.18) {
+          this.footDustAcc = 0;
+          this.spawnSparks(
+            this.playerPos.x - mx * 0.22,
+            0.1,
+            this.playerPos.z - mz * 0.22,
+            "#cbd5e1",
+            2
+          );
+        }
+      } else {
+        this.footDustAcc = 0.14;
       }
     }
 
-    // 2) Cursor ground-plane raycast aiming
+    // 2) Smart 360° Aiming & Automatic 8-Direction Turnaround
     this.raycaster.setFromCamera(this.mouseNdc, this.camera);
     this.raycaster.ray.intersectPlane(this.groundPlane, this.aimWorld);
     const adx = this.aimWorld.x - this.playerPos.x;
     const adz = this.aimWorld.z - this.playerPos.z;
-    if (adx * adx + adz * adz > 0.01) {
+    const mouseActiveRecently = this.mouseDown || performance.now() - this.lastMouseMoveMs < 420;
+
+    if (this.dashTimer > 0) {
+      this.playerAimAngle = Math.atan2(this.dashDirX, this.dashDirZ);
+    } else if (mouseActiveRecently && adx * adx + adz * adz > 0.04) {
       this.playerAimAngle = Math.atan2(adx, adz);
+    } else if (moving) {
+      // Pure WASD exploration smoothly faces the travel direction!
+      const travelAngle = Math.atan2(moveX, moveZ);
+      this.playerAimAngle = lerpAngle(this.playerAimAngle, travelAngle, Math.min(1, dt * 18));
     }
 
+    // Update HD-2D 8-direction sprite unconditionally (firing NEVER freezes legs!)
     this.playerRig.root.position.copy(this.playerPos);
-    this.playerRig.root.rotation.y = this.playerAimAngle;
-    this.playerLight.position.set(this.playerPos.x, 2.2, this.playerPos.z);
+    this.playerRig.updateMotion(dt, {
+      facingAngle: this.playerAimAngle,
+      moving,
+      speedRatio,
+      moveX,
+      moveZ,
+    });
+    this.playerLight.position.set(this.playerPos.x, 1.6, this.playerPos.z + 0.8);
 
-    if (this.playerRig.currentAnim !== "attack") {
-      this.playerRig.play(moving ? "run" : "idle", 0.08);
-    }
-    this.playerRig.mixer?.update(dt);
-    this.playerRig.updateFlash(dt);
+    // Update ground tactical aim guide laser
+    const aimDist = Math.min(5.2, Math.hypot(adx, adz));
+    const guideLen = mouseActiveRecently ? Math.max(1.8, aimDist) : 2.1;
+    const posAttr = this.aimGuideLine.geometry.attributes.position as THREE.BufferAttribute;
+    posAttr.setXYZ(
+      0,
+      this.playerPos.x + Math.sin(this.playerAimAngle) * 0.72,
+      0.08,
+      this.playerPos.z + Math.cos(this.playerAimAngle) * 0.72
+    );
+    posAttr.setXYZ(
+      1,
+      this.playerPos.x + Math.sin(this.playerAimAngle) * guideLen,
+      0.08,
+      this.playerPos.z + Math.cos(this.playerAimAngle) * guideLen
+    );
+    posAttr.needsUpdate = true;
 
     // 3) Firing weapons
     if (this.mouseDown && this.fireCooldown <= 0 && this.reloadTimer <= 0) {
       this.firePlayerWeapon();
     }
 
-    // 4) Camera smooth follow + slight cursor look-ahead + combat shake
-    const targetCamX = this.playerPos.x + Math.max(-2.2, Math.min(2.2, adx * 0.18));
-    const targetCamZ = this.playerPos.z + 11.2 + Math.max(-2.0, Math.min(2.0, adz * 0.16));
-    this.camera.position.x += (targetCamX - this.camera.position.x) * Math.min(1, dt * 7.5);
-    this.camera.position.z += (targetCamZ - this.camera.position.z) * Math.min(1, dt * 7.5);
-    this.camera.position.y = 17.2;
+    // 4) Snappy 45° Diorama Camera Follow (dt * 18 eliminates sluggish camera sliding!)
+    const lookX = mouseActiveRecently ? Math.max(-0.95, Math.min(0.95, adx * 0.1)) : 0;
+    const lookZ = mouseActiveRecently ? Math.max(-0.85, Math.min(0.85, adz * 0.09)) : 0;
+    const targetCamX = this.playerPos.x + lookX;
+    const targetCamZ = this.playerPos.z + 10.6 + lookZ;
+    const followAlpha = Math.min(1, dt * 18);
+    this.camera.position.x += (targetCamX - this.camera.position.x) * followAlpha;
+    this.camera.position.z += (targetCamZ - this.camera.position.z) * followAlpha;
+    this.camera.position.y = 11.4;
     if (this.shake > 0) {
-      this.shake = Math.max(0, this.shake - dt * 2.8);
-      this.camera.position.x += (Math.random() - 0.5) * this.shake * 0.9;
-      this.camera.position.z += (Math.random() - 0.5) * this.shake * 0.9;
+      this.shake = Math.max(0, this.shake - dt * 3.2);
+      this.camera.position.x += (Math.random() - 0.5) * this.shake * 0.72;
+      this.camera.position.z += (Math.random() - 0.5) * this.shake * 0.72;
     }
     this.camera.lookAt(
-      this.camera.position.x * 0.35 + this.playerPos.x * 0.65,
-      0.5,
-      this.playerPos.z - 0.6
+      this.playerPos.x + lookX * 0.45,
+      0.65,
+      this.playerPos.z - 0.15 + lookZ * 0.45
     );
-    this.keyLight.position.set(this.playerPos.x + 14, 28, this.playerPos.z + 12);
+    this.keyLight.position.set(this.playerPos.x + 11, 22, this.playerPos.z + 10);
     this.keyLight.target.position.copy(this.playerPos);
     this.keyLight.target.updateMatrixWorld();
 
-    // 5) Room discovery & Objectives (HOLD THE UPLINK + BOSS + LIFT)
+    // Gently float atmospheric dust motes around the player
+    const mAttr = this.ambientMotes.geometry.attributes.position as THREE.BufferAttribute;
+    const tSec = performance.now() * 0.001;
+    for (let i = 0; i < mAttr.count; i++) {
+      const bx = this.moteOffsets[i * 3];
+      const by = this.moteOffsets[i * 3 + 1];
+      const bz = this.moteOffsets[i * 3 + 2];
+      mAttr.setXYZ(
+        i,
+        this.playerPos.x + bx + Math.sin(tSec * 0.6 + i) * 0.55,
+        by + Math.cos(tSec * 0.8 + i * 1.3) * 0.35,
+        this.playerPos.z + bz + Math.cos(tSec * 0.5 + i * 0.7) * 0.55
+      );
+    }
+    mAttr.needsUpdate = true;
+
+    // 5) Room discovery & Objectives
     this.updateObjectives(dt);
 
-    // 6) Update Enemies, Bullets, Pickups, Particles & Beams
+    // 6) Update Enemies, Bullets, Pickups, Particles, Afterimages & Beams
     this.updateEnemies(dt);
     this.updateBullets(dt);
     this.updatePickups(dt);
@@ -1052,7 +1270,7 @@ export class NullsectorEngine {
     if (!this.floor) return;
 
     const activeBoss = this.enemies.find((e) => e.def.isBoss);
-    const activeBossLabel = activeBoss?.def.name ?? "SECTOR BOSS";
+    const activeBossLabel = activeBoss?.def.name ?? "扇区首领";
 
     for (const r of this.floor.rooms) {
       if (
@@ -1062,21 +1280,21 @@ export class NullsectorEngine {
       ) {
         r.discovered = true;
         if (r.job === "uplink" && !this.uplinkDone) {
-          this.cb.onAlert("HOLD THE UPLINK", "STAY INSIDE THE CYAN RING", 2.6);
+          this.cb.onAlert("守卫中继终端", "停留在光环内完成同步", 2.4);
         } else if (r.job === "boss" && this.bossAlive) {
           if (this.floorIndex === 2) {
-            this.cb.onAlert("KUROGANE · MARKET SHOGUN", "MID-BOSS ARENA · DODGE IAIDO SLASH LANES", 3.0);
+            this.cb.onAlert("黑钢 · 暗市将军", "注意闪避居合突刺路线", 2.8);
             this.audio.playRadioBeep();
             this.cb.onRadio(getStoryLine("b2_boss_kurogane"));
           } else if (this.floorIndex === 3) {
-            this.cb.onAlert("VERMILION · BIO-HYDRA MECH", "MID-BOSS ARENA · WEAK TO FROSTBITE CRYO", 3.0);
+            this.cb.onAlert("赤炼 · 生化九头蛇", "小心双肩热能光束扫射", 2.8);
             this.audio.playRadioBeep();
             this.cb.onRadio(getStoryLine("b3_boss_vermilion"));
           } else {
-            this.cb.onAlert("THE MATRIARCH", "SECTOR CORE LOCKDOWN ENGAGED", 2.8);
+            this.cb.onAlert("主脑 · 母体", "零号核心封锁已启动", 2.8);
           }
         } else if (r.job === "vault") {
-          this.cb.onAlert("VAULT · ELITE GUARD", "CLEAR HOSTILES FOR SCRAP CACHE", 2.2);
+          this.cb.onAlert("资源金库", "肃清守卫获取大量废料", 2.0);
         }
       }
     }
@@ -1093,9 +1311,10 @@ export class NullsectorEngine {
         this.uplinkProgress = Math.min(100, this.uplinkProgress + dt * 15.5);
         ringMat.color.setHex(0x34d399);
         ringMat.opacity = 0.85 + Math.sin(performance.now() * 0.012) * 0.15;
-        this.cb.onStatus(`UPLINK CHARGING ${Math.round(this.uplinkProgress)}% · ${this.enemies.length} HOSTILES`);
+        const pct = Math.round(this.uplinkProgress);
+        this.cb.onUplinkProgress(pct, true);
+        this.cb.onObjective(`中继终端同步中 ${pct}%`);
 
-        // Spawn reinforcement wave at 45%
         this.uplinkSpawnTimer += dt;
         if (this.uplinkSpawnTimer > 3.6 && this.enemies.length < 7) {
           this.uplinkSpawnTimer = 0;
@@ -1115,36 +1334,37 @@ export class NullsectorEngine {
           this.scrap += Math.round(60 * this.meta.getBonuses().scrapGainMult);
           this.meta.addDataCores(15);
           this.audio.playRadioBeep();
+          this.cb.onUplinkProgress(100, false);
           if (this.floorIndex === 1) {
             this.cb.onRadio(getStoryLine("b1_uplink_cleared"));
           }
           if (!this.bossAlive) {
             this.liftUnlocked = true;
-            this.cb.onAlert("UPLINK SYNCED · +15 CORES", "PROCEED TO LIFT FOR FREE IMPLANT DRAFT", 2.8);
+            this.cb.onAlert("中继同步完成 · +15 核心", "前往绿色电梯领取免费芯片", 2.6);
           } else {
-            this.cb.onAlert("UPLINK SYNCED · +15 CORES", `DEFEAT ${activeBossLabel} TO UNLOCK LIFT`, 2.8);
+            this.cb.onAlert("中继同步完成 · +15 核心", `击败「${activeBossLabel}」开启电梯`, 2.6);
           }
         }
       } else {
         ringMat.color.setHex(0x38bdf8);
-        this.cb.onStatus(
+        this.cb.onUplinkProgress(Math.round(this.uplinkProgress), this.uplinkProgress > 0);
+        this.cb.onObjective(
           this.bossAlive
-            ? `${activeBossLabel} ACTIVE · UPLINK ${Math.round(this.uplinkProgress)}%`
-            : `UPLINK ${Math.round(this.uplinkProgress)}% · ENTER CYAN RING`
+            ? `占领中继（${Math.round(this.uplinkProgress)}%）并击败「${activeBossLabel}」`
+            : `前往并占领蓝色中继终端（${Math.round(this.uplinkProgress)}%）`
         );
       }
     } else if (this.bossAlive) {
-      this.cb.onStatus(`BOSS ARENA · DEFEAT ${activeBossLabel}`);
+      this.cb.onUplinkProgress(100, false);
+      this.cb.onObjective(`击败首领「${activeBossLabel}」`);
     } else {
       this.liftUnlocked = true;
-      this.cb.onStatus(
-        this.floorIndex < 4
-          ? `LIFT UNLOCKED · REACH EXTRACTION PAD FOR B${this.floorIndex + 1}`
-          : "CORE PURGED · STEP ON LIFT TO EXTRACT"
+      this.cb.onUplinkProgress(100, false);
+      this.cb.onObjective(
+        this.floorIndex < 4 ? `电梯已开启，前往 B${this.floorIndex + 1} 层` : "核心已净化，前往撤离电梯"
       );
     }
 
-    // Lift pad glow & transition (triggers Free 3-Pick Cyber-Implant Draft before next floor!)
     const liftMat = this.floor.liftRing.material as THREE.MeshBasicMaterial;
     liftMat.color.setHex(this.liftUnlocked ? 0x34d399 : 0xf59e0b);
     this.floor.liftRing.rotation.z += dt * (this.liftUnlocked ? 1.8 : 0.4);
@@ -1176,22 +1396,18 @@ export class NullsectorEngine {
     this.ammo[this.weaponIdx]--;
     this.fireCooldown = 1 / w.fireRate;
     this.audio.playWeapon(w.id as WeaponSfxId);
-    this.playerRig?.play("attack", 0.03);
-    setTimeout(() => {
-      if (this.playerRig && this.playerRig.currentAnim === "attack") {
-        this.playerRig.play("idle", 0.08);
-      }
-    }, 170);
+    // Decoupled recoil kick — NEVER blocks run stride animation!
+    this.playerRig?.triggerAttackKick(w.id === "lance_railgun" || w.id === "nova_launcher" ? 1.35 : 0.8);
+    this.elCrosshair.classList.add("firing");
 
-    // Get exact world muzzle coordinates from Blender `socket_muzzle`!
     const muzzleWorld = new THREE.Vector3();
-    if (this.playerRig?.muzzleNode) {
-      this.playerRig.muzzleNode.getWorldPosition(muzzleWorld);
+    if (this.playerRig) {
+      this.playerRig.getMuzzleWorldPos(muzzleWorld);
     } else {
       muzzleWorld.set(
-        this.playerPos.x + Math.sin(this.playerAimAngle) * 0.8,
-        1.1,
-        this.playerPos.z + Math.cos(this.playerAimAngle) * 0.8
+        this.playerPos.x + Math.sin(this.playerAimAngle) * 0.72,
+        0.85,
+        this.playerPos.z + Math.cos(this.playerAimAngle) * 0.72
       );
     }
 
@@ -1213,9 +1429,9 @@ export class NullsectorEngine {
             ? "#38bdf8"
             : w.projectileColor;
 
-    // 3D Cel-Shaded Muzzle Flash Billboard + Momentary Dynamic Muzzle Light!
-    const flashScale = isRail || isMortar ? 1.55 : w.id === "breaker_shotgun" ? 1.25 : 0.85;
-    this.muzzleFlashSprite.position.set(muzzleWorld.x, Math.max(0.9, muzzleWorld.y), muzzleWorld.z);
+    // Luminous Muzzle Flash Billboard + Dynamic PointLight!
+    const flashScale = isRail || isMortar ? 1.45 : w.id === "breaker_shotgun" ? 1.18 : 0.78;
+    this.muzzleFlashSprite.position.set(muzzleWorld.x, Math.max(0.75, muzzleWorld.y), muzzleWorld.z);
     this.muzzleFlashSprite.scale.set(flashScale, flashScale, 1);
     const fm = this.muzzleFlashSprite.material as THREE.SpriteMaterial;
     fm.color.set(shotColor);
@@ -1223,18 +1439,18 @@ export class NullsectorEngine {
     fm.opacity = 0.96;
     this.muzzleFlashSprite.visible = true;
     this.muzzleLight.color.set(shotColor);
-    this.muzzleLight.position.set(muzzleWorld.x, Math.max(1.0, muzzleWorld.y), muzzleWorld.z);
-    this.muzzleLight.intensity = isRail || isMortar ? 18 : 12;
+    this.muzzleLight.position.set(muzzleWorld.x, Math.max(0.9, muzzleWorld.y), muzzleWorld.z);
+    this.muzzleLight.intensity = isRail || isMortar ? 20 : 14;
     this.muzzleFlashTimer = 0.065;
 
     if (isRail) {
-      this.shake = Math.max(this.shake, 0.58);
-      this.hitstop = Math.max(this.hitstop, 0.028);
+      this.shake = Math.max(this.shake, 0.52);
+      this.hitstop = Math.max(this.hitstop, 0.025);
     } else if (isMortar) {
-      this.shake = Math.max(this.shake, 0.48);
-      this.hitstop = Math.max(this.hitstop, 0.02);
+      this.shake = Math.max(this.shake, 0.44);
+      this.hitstop = Math.max(this.hitstop, 0.018);
     } else if (w.id === "breaker_shotgun") {
-      this.shake = Math.max(this.shake, 0.36);
+      this.shake = Math.max(this.shake, 0.32);
     }
 
     for (let i = 0; i < totalPellets; i++) {
@@ -1252,7 +1468,7 @@ export class NullsectorEngine {
       this.spawnBullet({
         fromPlayer: true,
         x: muzzleWorld.x,
-        y: Math.max(0.85, muzzleWorld.y),
+        y: Math.max(0.78, muzzleWorld.y),
         z: muzzleWorld.z,
         vx: Math.sin(ang) * w.projectileSpeed,
         vz: Math.cos(ang) * w.projectileSpeed,
@@ -1271,12 +1487,11 @@ export class NullsectorEngine {
       });
 
       if (isRail) {
-        // Dramatic railgun beam tracer per pellet (trident beam with Spread Matrix!)
         this.spawnBeam(
-          new THREE.Vector3(muzzleWorld.x, 1.05, muzzleWorld.z),
+          new THREE.Vector3(muzzleWorld.x, 0.9, muzzleWorld.z),
           new THREE.Vector3(
             muzzleWorld.x + Math.sin(ang) * 26,
-            1.05,
+            0.9,
             muzzleWorld.z + Math.cos(ang) * 26
           ),
           0xc084fc,
@@ -1285,8 +1500,7 @@ export class NullsectorEngine {
       }
     }
 
-    // Muzzle spark burst
-    this.spawnSparks(muzzleWorld.x, muzzleWorld.y, muzzleWorld.z, shotColor, isRail || isMortar ? 12 : 5);
+    this.spawnSparks(muzzleWorld.x, muzzleWorld.y, muzzleWorld.z, shotColor, isRail || isMortar ? 10 : 4);
 
     if (this.ammo[this.weaponIdx] <= 0) {
       this.startReload();
@@ -1333,7 +1547,7 @@ export class NullsectorEngine {
       // Kirino Go `implant_arc_siphon` mechanic: Capacitor Bank refunds energy on Arc hits!
       if (targets.length > 0 && mods.hasArcSiphon) {
         this.playerEnergy = Math.min(this.playerMaxEnergy, this.playerEnergy + ECONOMY_RULES.arcSiphonEnergy);
-        this.spawnDamagePop(this.playerPos.x, 2.0, this.playerPos.z, `+${ECONOMY_RULES.arcSiphonEnergy} EN`, "pierce");
+        this.spawnDamagePop(this.playerPos.x, 2.0, this.playerPos.z, `+${ECONOMY_RULES.arcSiphonEnergy} 能量`, "pierce");
       }
       this.shake = Math.max(this.shake, 0.3);
     } else if (sk.id === "skill_flare") {
@@ -1386,11 +1600,9 @@ export class NullsectorEngine {
     let bossRef: EnemyActor | null = null;
 
     for (const e of [...this.enemies]) {
-      e.rig.mixer?.update(dt);
-      e.rig.updateFlash(dt);
       if (e.def.isBoss) bossRef = e;
 
-      // Burn DoT tick (from Kirino `mod_blaze_rounds`, `nova_launcher`, or `skill_flare`)
+      // Burn DoT tick
       if (e.burnTimer > 0) {
         e.burnTimer -= dt;
         e.burnTickAcc += dt;
@@ -1404,7 +1616,7 @@ export class NullsectorEngine {
         }
       }
 
-      // Cryo Chill slow debuff (from `VPR-7 Frostbite` or `Cryo Stabilizer`)
+      // Cryo Chill slow debuff
       let spdMult = 1.0;
       if (e.slowTimer > 0) {
         e.slowTimer = Math.max(0, e.slowTimer - dt);
@@ -1422,9 +1634,18 @@ export class NullsectorEngine {
       const dz = this.playerPos.z - e.z;
       const dist = Math.hypot(dx, dz) || 0.001;
       const activeRange = e.def.isBoss ? 24 : e.def.firePattern === "laser_rail_snipe" ? 19.5 : 16.5;
+      const toPlayerAngle = Math.atan2(dx, dz);
 
       if (dist > activeRange) {
-        e.rig.play("idle");
+        e.rig.updateMotion(dt, {
+          facingAngle: toPlayerAngle,
+          moving: false,
+          speedRatio: 0,
+          moveX: 0,
+          moveZ: 0,
+          chilled: e.slowTimer > 0,
+          burning: e.burnTimer > 0,
+        });
         if (e.telegraphLine) e.telegraphLine.visible = false;
         if (e.sniperBeam) e.sniperBeam.setMode("off", 0);
         if (e.laserBeams) {
@@ -1436,18 +1657,26 @@ export class NullsectorEngine {
 
       if (e.stunTimer > 0) {
         e.stunTimer -= dt;
-        e.rig.play("idle");
+        e.rig.updateMotion(dt, {
+          facingAngle: toPlayerAngle,
+          moving: false,
+          speedRatio: 0,
+          moveX: 0,
+          moveZ: 0,
+          chilled: e.slowTimer > 0,
+          burning: e.burnTimer > 0,
+        });
         if (e.telegraphLine) e.telegraphLine.visible = false;
         if (e.sniperBeam) e.sniperBeam.setMode("off", 0);
         continue;
       }
 
-      const toPlayerAngle = Math.atan2(dx, dz);
+      const prevX = e.x;
+      const prevZ = e.z;
       const posVec = new THREE.Vector3(e.x, 0, e.z);
+      let facingAngle = toPlayerAngle;
 
-      // Unique AI behaviors per Kirino Go `fire_pattern`!
       if (e.def.firePattern === "wall_slam_radial") {
-        // Champion Ram: idle -> rev with glowing floor lane telegraph -> high-speed dash -> wall slam!
         if (!this.ramWarningShown) {
           this.ramWarningShown = true;
           this.audio.playRadioBeep();
@@ -1456,8 +1685,6 @@ export class NullsectorEngine {
         e.phaseTimer += actDt;
         if (e.chargeState === "idle") {
           if (e.telegraphLine) e.telegraphLine.visible = false;
-          e.rig.root.rotation.y = toPlayerAngle;
-          e.rig.play("run");
           posVec.x += (dx / dist) * e.def.moveSpeed * spdMult * dt;
           posVec.z += (dz / dist) * e.def.moveSpeed * spdMult * dt;
           if (e.phaseTimer > 1.7) {
@@ -1465,11 +1692,11 @@ export class NullsectorEngine {
             e.phaseTimer = 0;
             e.chargeDirX = dx / dist;
             e.chargeDirZ = dz / dist;
-            e.rig.play("attack", 0.05);
+            e.rig.triggerAttackKick(1.2);
           }
         } else if (e.chargeState === "rev") {
           const laneAngle = Math.atan2(e.chargeDirX, e.chargeDirZ);
-          e.rig.root.rotation.y = laneAngle;
+          facingAngle = laneAngle;
           if (e.telegraphLine) {
             e.telegraphLine.visible = true;
             e.telegraphLine.position.set(e.x, 0, e.z);
@@ -1484,6 +1711,7 @@ export class NullsectorEngine {
           }
         } else if (e.chargeState === "dash") {
           if (e.telegraphLine) e.telegraphLine.visible = false;
+          facingAngle = Math.atan2(e.chargeDirX, e.chargeDirZ);
           posVec.x += e.chargeDirX * e.def.chargeSpeed * spdMult * dt;
           posVec.z += e.chargeDirZ * e.def.chargeSpeed * spdMult * dt;
           const hitWall = this.floor.resolveCircle(posVec, e.def.collisionRadius);
@@ -1491,7 +1719,7 @@ export class NullsectorEngine {
             e.chargeState = "stun";
             e.phaseTimer = 0;
             e.stunTimer = 1.2;
-            this.shake = Math.max(this.shake, 0.55);
+            this.shake = Math.max(this.shake, 0.52);
             this.audio.playExplosion(false);
             this.fireRadialBullets(e, 14, 9.5, 16);
           }
@@ -1501,14 +1729,11 @@ export class NullsectorEngine {
           e.phaseTimer = 0;
         }
       } else if (e.def.firePattern === "laser_rail_snipe") {
-        // Specter Rail-Sniper: keeps distance -> pulsing cyan wall-clipped laser lock -> 36 m/s rail slug!
         e.phaseTimer += dt;
         e.sniperTimer -= actDt;
         if (e.sniperState === "reposition") {
           e.sniperBeam?.setMode("off", 0);
-          e.rig.root.rotation.y = toPlayerAngle;
           if (dist < 6.5) {
-            // Backpedal while strafing to hold long sniping lane
             posVec.x -= (dx / dist) * e.def.moveSpeed * spdMult * dt;
             posVec.z -= (dz / dist) * e.def.moveSpeed * spdMult * dt;
           } else if (dist > 11.5) {
@@ -1519,30 +1744,20 @@ export class NullsectorEngine {
             posVec.x += (-dz / dist) * strafeDir * e.def.moveSpeed * 0.65 * spdMult * dt;
             posVec.z += (dx / dist) * strafeDir * e.def.moveSpeed * 0.65 * spdMult * dt;
           }
-          e.rig.play("run");
           if (e.sniperTimer <= 0) {
             e.sniperState = "lock";
             e.sniperTimer = 1.05;
             e.sniperAngle = toPlayerAngle;
-            e.rig.play("attack", 0.05);
+            e.rig.triggerAttackKick(0.9);
             this.audio.playSniperLock();
-            this.spawnDamagePop(e.x, 1.85, e.z, "LOCK!", "pierce");
+            this.spawnDamagePop(e.x, 2.0, e.z, "瞄准锁定", "pierce");
           }
         } else if (e.sniperState === "lock") {
-          // Track player during early lock, then freeze final aim for last 0.38s so player can Shift-dash!
           if (e.sniperTimer > 0.38) {
             e.sniperAngle = toPlayerAngle;
           }
-          e.rig.root.rotation.y = e.sniperAngle;
-          const muzzle = new THREE.Vector3(
-            e.x + Math.sin(e.sniperAngle) * 0.7,
-            1.15,
-            e.z + Math.cos(e.sniperAngle) * 0.7
-          );
-          if (e.rig.muzzleNode) {
-            e.rig.muzzleNode.getWorldPosition(muzzle);
-            muzzle.y = Math.max(0.9, muzzle.y);
-          }
+          facingAngle = e.sniperAngle;
+          const muzzle = e.rig.getMuzzleWorldPos(new THREE.Vector3());
           const sdx = Math.sin(e.sniperAngle);
           const sdz = Math.cos(e.sniperAngle);
           let beamLen = 20.0;
@@ -1557,6 +1772,7 @@ export class NullsectorEngine {
 
           if (e.sniperTimer <= 0) {
             e.sniperBeam?.setMode("off", 0);
+            e.rig.triggerAttackKick(1.3);
             this.spawnBullet({
               fromPlayer: false,
               x: muzzle.x,
@@ -1584,18 +1800,16 @@ export class NullsectorEngine {
           }
         } else {
           e.sniperBeam?.setMode("off", 0);
-          e.rig.root.rotation.y = toPlayerAngle;
           const strafeDir = e.id % 2 === 0 ? -1 : 1;
           posVec.x += (-dz / dist) * strafeDir * e.def.moveSpeed * 0.55 * spdMult * dt;
           posVec.z += (dx / dist) * strafeDir * e.def.moveSpeed * 0.55 * spdMult * dt;
-          e.rig.play("run");
           if (e.sniperTimer <= 0) {
             e.sniperState = "reposition";
             e.sniperTimer = 1.05;
           }
         }
       } else if (e.def.firePattern === "shogun_iaido_barrage") {
-        // B2 Mid-Boss KUROGANE · Market Shogun: Iaido Blade Dash + Twin Cryo Fan Barrages + Phase-2 Overdrive!
+        // B2 中首领 黑钢·暗市将军
         e.phaseTimer += actDt;
         const phase2 = e.hp < e.maxHp * 0.55;
         if (phase2 && !e.bossPhase2) {
@@ -1603,13 +1817,12 @@ export class NullsectorEngine {
           this.audio.playBossPhase2();
           this.shake = Math.max(this.shake, 0.72);
           this.spawnShockRing(e.x, e.z, 9.5, 0x38bdf8, 0.52);
-          this.spawnDamagePop(e.x, 2.8, e.z, "PHASE II · SHOGUN OVERDRIVE", "chill");
-          this.cb.onAlert("KUROGANE · PHASE II", "FASTER IAIDO DASHES & DUAL CRYO WAVES", 2.8);
+          this.spawnDamagePop(e.x, 3.0, e.z, "二阶段 · 霜刃解放", "chill");
+          this.cb.onAlert("黑钢 · 二阶段", "极速居合斩与双倍寒冰弹幕", 2.6);
         }
 
         if (e.chargeState === "idle") {
           if (e.telegraphLine) e.telegraphLine.visible = false;
-          e.rig.root.rotation.y = toPlayerAngle;
           const strafe = Math.sin(e.phaseTimer * 1.4);
           posVec.x +=
             ((-dz / dist) * strafe * 0.8 + (dx / dist) * (dist > 7.0 ? 0.8 : -0.2)) *
@@ -1621,12 +1834,11 @@ export class NullsectorEngine {
             e.def.moveSpeed *
             spdMult *
             dt;
-          e.rig.play("run");
 
           e.fireCd -= actDt;
           if (e.fireCd <= 0) {
             e.fireCd = phase2 ? 0.88 : 1.25;
-            e.rig.play("attack", 0.04);
+            e.rig.triggerAttackKick(1.1);
             const fanCount = phase2 ? 9 : 7;
             const spread = phase2 ? 1.15 : 0.92;
             for (let k = 0; k < fanCount; k++) {
@@ -1635,7 +1847,7 @@ export class NullsectorEngine {
               this.spawnBullet({
                 fromPlayer: false,
                 x: e.x + Math.sin(a) * 0.9,
-                y: 1.25,
+                y: 1.2,
                 z: e.z + Math.cos(a) * 0.9,
                 vx: Math.sin(a) * (phase2 ? 12.2 : 10.4),
                 vz: Math.cos(a) * (phase2 ? 12.2 : 10.4),
@@ -1654,13 +1866,13 @@ export class NullsectorEngine {
             e.phaseTimer = 0;
             e.chargeDirX = dx / dist;
             e.chargeDirZ = dz / dist;
-            e.rig.play("attack", 0.04);
+            e.rig.triggerAttackKick(1.25);
             this.audio.playSniperLock();
-            this.spawnDamagePop(e.x, 2.5, e.z, "IAIDO!", "chill");
+            this.spawnDamagePop(e.x, 2.8, e.z, "居合蓄力！", "chill");
           }
         } else if (e.chargeState === "rev") {
           const laneAngle = Math.atan2(e.chargeDirX, e.chargeDirZ);
-          e.rig.root.rotation.y = laneAngle;
+          facingAngle = laneAngle;
           if (e.telegraphLine) {
             e.telegraphLine.visible = true;
             e.telegraphLine.position.set(e.x, 0, e.z);
@@ -1676,6 +1888,7 @@ export class NullsectorEngine {
           }
         } else if (e.chargeState === "dash") {
           if (e.telegraphLine) e.telegraphLine.visible = false;
+          facingAngle = Math.atan2(e.chargeDirX, e.chargeDirZ);
           const dashV = (e.def.chargeSpeed || 15.5) * (phase2 ? 1.15 : 1.0) * spdMult;
           posVec.x += e.chargeDirX * dashV * dt;
           posVec.z += e.chargeDirZ * dashV * dt;
@@ -1696,7 +1909,7 @@ export class NullsectorEngine {
           e.phaseTimer = 0;
         }
       } else if (e.def.firePattern === "hydra_siege_barrage") {
-        // B3 Mid-Boss VERMILION · Bio-Hydra Mech: Magma Mortar Spirals + Wall-Clipped Twin Thermal Lances!
+        // B3 中首领 赤炼·生化九头蛇
         e.phaseTimer += dt;
         const phase2 = e.hp < e.maxHp * 0.55;
         if (phase2 && !e.bossPhase2) {
@@ -1705,9 +1918,9 @@ export class NullsectorEngine {
           e.laserTimer = 0.8;
           this.audio.playBossPhase2();
           this.shake = Math.max(this.shake, 0.85);
-          this.spawnShockRing(e.x, e.z, 10.5, 0x34d399, 0.55);
-          this.spawnDamagePop(e.x, 2.9, e.z, "PHASE II · CORE MELTDOWN", "burn");
-          this.cb.onAlert("VERMILION · CORE MELTDOWN", "TWIN THERMAL LANCE SWEEP & MAGMA RING", 3.0);
+          this.spawnShockRing(e.x, e.z, 10.5, 0xf97316, 0.55);
+          this.spawnDamagePop(e.x, 3.1, e.z, "二阶段 · 反应堆过载", "burn");
+          this.cb.onAlert("赤炼 · 核心过载", "双联热能光束与熔岩螺旋弹幕", 2.8);
         }
 
         const moveFactor = (e.laserState === "sweep" ? 0.2 : 1.0) * spdMult;
@@ -1722,15 +1935,12 @@ export class NullsectorEngine {
           e.def.moveSpeed *
           moveFactor *
           dt;
-        e.rig.play("run");
 
-        // Twin Thermal Lance Laser State Machine (active in BOTH Phase 1 & faster in Phase 2!)
         if (e.laserBeams) {
           e.laserTimer -= actDt;
           if (e.laserDamageCd > 0) e.laserDamageCd -= dt;
 
           if (e.laserState === "cooldown") {
-            e.rig.root.rotation.y = toPlayerAngle;
             e.laserBeams[0].setMode("off", 0);
             e.laserBeams[1].setMode("off", 0);
             if (e.laserTimer <= 0) {
@@ -1739,11 +1949,11 @@ export class NullsectorEngine {
               e.laserBaseAngle = toPlayerAngle;
               e.laserSweepDir = Math.random() < 0.5 ? 1 : -1;
               this.audio.playLaserCharge();
-              this.spawnDamagePop(e.x, 2.8, e.z, "THERMAL LOCK", "burn");
+              this.spawnDamagePop(e.x, 3.0, e.z, "热能锁定", "burn");
             }
           } else if (e.laserState === "telegraph") {
             const startCenter = e.laserBaseAngle - e.laserSweepDir * 0.78;
-            e.rig.root.rotation.y = startCenter;
+            facingAngle = startCenter;
             this.positionBossLasers(e, startCenter, "telegraph", e.phaseTimer, false);
             if (e.laserTimer <= 0) {
               e.laserState = "sweep";
@@ -1755,7 +1965,7 @@ export class NullsectorEngine {
             const sweepDur = phase2 ? 1.85 : 1.65;
             const progress = 1 - Math.max(0, e.laserTimer) / sweepDur;
             const centerAngle = e.laserBaseAngle + e.laserSweepDir * (-0.78 + progress * 1.56);
-            e.rig.root.rotation.y = centerAngle;
+            facingAngle = centerAngle;
             this.positionBossLasers(e, centerAngle, "fire", e.phaseTimer, true);
             if (e.laserTimer <= 0) {
               e.laserState = "cooldown";
@@ -1764,14 +1974,12 @@ export class NullsectorEngine {
               e.laserBeams[1].setMode("off", 0);
             }
           }
-        } else {
-          e.rig.root.rotation.y = toPlayerAngle;
         }
 
-        // Alternating 12/16-orb Magma Mortar Spiral Curtain!
         e.fireCd -= actDt;
         if (e.fireCd <= 0) {
           e.fireCd = e.laserState === "sweep" ? 0.95 : phase2 ? 0.52 : 0.78;
+          e.rig.triggerAttackKick(0.85);
           e.spiralAngle += 0.42;
           const count = phase2 ? 14 : 10;
           for (let i = 0; i < count; i++) {
@@ -1779,13 +1987,13 @@ export class NullsectorEngine {
             this.spawnBullet({
               fromPlayer: false,
               x: e.x + Math.sin(a) * 1.1,
-              y: 1.35,
+              y: 1.3,
               z: e.z + Math.cos(a) * 1.1,
               vx: Math.sin(a) * (phase2 ? 9.6 : 8.2),
               vz: Math.cos(a) * (phase2 ? 9.6 : 8.2),
               damage: 14,
               element: e.def.element,
-              color: i % 2 === 0 ? "#fb923c" : "#34d399",
+              color: i % 2 === 0 ? "#fb923c" : "#facc15",
               radius: 0.25,
               pierce: 0,
               life: 3.3,
@@ -1793,38 +2001,34 @@ export class NullsectorEngine {
           }
         }
       } else if (e.def.firePattern === "six_arm_spiral_curtain") {
-        // THE MATRIARCH Boss: 6-arm bullet spiral + Phase-2 Twin Sweeping Plasma Lasers!
+        // B4 最终首领 主脑·母体
         e.phaseTimer += dt;
         const phase2 = e.hp < e.maxHp * 0.55;
 
         if (phase2 && !e.bossPhase2) {
           e.bossPhase2 = true;
           e.laserState = "cooldown";
-          e.laserTimer = 0.85; // First twin laser sweep fires fast!
+          e.laserTimer = 0.85;
           this.audio.playBossPhase2();
           this.shake = Math.max(this.shake, 0.9);
           this.spawnShockRing(e.x, e.z, 11.5, 0xc084fc, 0.55);
-          this.spawnDamagePop(e.x, 3.2, e.z, "PHASE II · OVERCLOCK", "boss");
-          this.cb.onAlert("PHASE II · SERAPH OVERCLOCK", "DODGE TWIN SWEEPING PLASMA LASERS", 3.2);
-          this.cb.onRadio("Core containment breached! Watch Matriarch's crimson sightlines—twin plasma sweep inbound!");
+          this.spawnDamagePop(e.x, 3.3, e.z, "二阶段 · 圣光超频", "boss");
+          this.cb.onAlert("母体 · 二阶段超频", "注意闪避双翼等离子激光扫射", 3.0);
+          this.cb.onRadio("核心护盾已破裂！注意躲避母体的双联扫射光束！");
         }
 
-        // Strafe slowly (freeze strafing while sweeping lasers so aim lines stay crisp)
         const moveFactor = (e.laserState === "sweep" ? 0.25 : 1.0) * spdMult;
         const strafe = Math.sin(e.phaseTimer * 0.9);
         posVec.x +=
           ((-dz / dist) * strafe + (dx / dist) * (dist > 8 ? 0.6 : -0.3)) * e.def.moveSpeed * moveFactor * dt;
         posVec.z +=
           ((dx / dist) * strafe + (dz / dist) * (dist > 8 ? 0.6 : -0.3)) * e.def.moveSpeed * moveFactor * dt;
-        e.rig.play("run");
 
-        // Phase-2 Twin Sweeping Laser State Machine
         if (e.bossPhase2 && e.laserBeams) {
           e.laserTimer -= dt;
           if (e.laserDamageCd > 0) e.laserDamageCd -= dt;
 
           if (e.laserState === "cooldown") {
-            e.rig.root.rotation.y = toPlayerAngle;
             e.laserBeams[0].setMode("off", 0);
             e.laserBeams[1].setMode("off", 0);
             if (e.laserTimer <= 0) {
@@ -1833,11 +2037,11 @@ export class NullsectorEngine {
               e.laserBaseAngle = toPlayerAngle;
               e.laserSweepDir = Math.random() < 0.5 ? 1 : -1;
               this.audio.playLaserCharge();
-              this.spawnDamagePop(e.x, 3.2, e.z, "LASER LOCK", "boss");
+              this.spawnDamagePop(e.x, 3.2, e.z, "激光锁定", "boss");
             }
           } else if (e.laserState === "telegraph") {
             const startCenter = e.laserBaseAngle - e.laserSweepDir * 0.92;
-            e.rig.root.rotation.y = startCenter;
+            facingAngle = startCenter;
             this.positionBossLasers(e, startCenter, "telegraph", e.phaseTimer, false);
             if (e.laserTimer <= 0) {
               e.laserState = "sweep";
@@ -1848,7 +2052,7 @@ export class NullsectorEngine {
           } else if (e.laserState === "sweep") {
             const progress = 1 - Math.max(0, e.laserTimer) / 2.15;
             const centerAngle = e.laserBaseAngle + e.laserSweepDir * (-0.92 + progress * 1.84);
-            e.rig.root.rotation.y = centerAngle;
+            facingAngle = centerAngle;
             this.positionBossLasers(e, centerAngle, "fire", e.phaseTimer, true);
             if (e.laserTimer <= 0) {
               e.laserState = "cooldown";
@@ -1857,11 +2061,8 @@ export class NullsectorEngine {
               e.laserBeams[1].setMode("off", 0);
             }
           }
-        } else {
-          e.rig.root.rotation.y = toPlayerAngle;
         }
 
-        // 6-Arm Bullet Curtain (slows slightly during active laser sweep so player can weave!)
         e.fireCd -= actDt;
         if (e.fireCd <= 0) {
           e.fireCd = e.laserState === "sweep" ? 0.65 : phase2 ? 0.25 : 0.36;
@@ -1872,7 +2073,7 @@ export class NullsectorEngine {
             this.spawnBullet({
               fromPlayer: false,
               x: e.x + Math.sin(a) * 1.0,
-              y: 1.5,
+              y: 1.45,
               z: e.z + Math.cos(a) * 1.0,
               vx: Math.sin(a) * (phase2 ? 10.5 : 8.5),
               vz: Math.cos(a) * (phase2 ? 10.5 : 8.5),
@@ -1887,7 +2088,6 @@ export class NullsectorEngine {
         }
       } else {
         // Standard ranged, flame-trooper & melee enemy AI
-        e.rig.root.rotation.y = toPlayerAngle;
         const preferDist =
           e.def.firePattern === "rush_lunge" || e.def.firePattern === "dash_slash_crescent"
             ? 1.6
@@ -1897,28 +2097,20 @@ export class NullsectorEngine {
         if (dist > preferDist) {
           posVec.x += (dx / dist) * e.def.moveSpeed * spdMult * dt;
           posVec.z += (dz / dist) * e.def.moveSpeed * spdMult * dt;
-          e.rig.play("run");
         } else {
           const strafeDir = e.id % 2 === 0 ? 1 : -1;
           posVec.x += (-dz / dist) * strafeDir * e.def.moveSpeed * 0.55 * spdMult * dt;
           posVec.z += (dx / dist) * strafeDir * e.def.moveSpeed * 0.55 * spdMult * dt;
-          e.rig.play("run");
         }
 
         e.fireCd -= actDt;
         if (e.fireCd <= 0) {
-          e.rig.play("attack", 0.04);
+          e.rig.triggerAttackKick(1.0);
           if (e.def.firePattern === "flame_cone_sweep") {
-            // Cinder Flame-Trooper: sweeping 5-orb rapid flamethrower stream!
             if (e.flameBurstLeft <= 0) e.flameBurstLeft = 5;
             const stepIdx = 5 - e.flameBurstLeft;
             const sweepOff = -0.38 + (stepIdx / 4) * 0.76 + (Math.random() - 0.5) * 0.08;
-            const muzzle = new THREE.Vector3(
-              e.x + Math.sin(toPlayerAngle) * 0.7,
-              1.05,
-              e.z + Math.cos(toPlayerAngle) * 0.7
-            );
-            if (e.rig.muzzleNode) e.rig.muzzleNode.getWorldPosition(muzzle);
+            const muzzle = e.rig.getMuzzleWorldPos(new THREE.Vector3());
             for (const jitter of [-0.07, 0.07]) {
               const fa = toPlayerAngle + sweepOff + jitter;
               this.spawnBullet({
@@ -1942,8 +2134,7 @@ export class NullsectorEngine {
           } else if (e.def.firePattern === "fan_3_burst") {
             e.fireCd = 1.45;
             for (const off of [-0.22, 0, 0.22]) {
-              const a = toPlayerAngle + off;
-              this.spawnEnemyShot(e, a, 10.5, 11);
+              this.spawnEnemyShot(e, toPlayerAngle + off, 10.5, 11);
             }
           } else if (e.def.firePattern === "ring_12_orb") {
             e.fireCd = 2.1;
@@ -1968,9 +2159,20 @@ export class NullsectorEngine {
       this.floor.resolveCircle(posVec, e.def.collisionRadius);
       e.x = posVec.x;
       e.z = posVec.z;
+      const stepDx = e.x - prevX;
+      const stepDz = e.z - prevZ;
+      const stepDist = Math.hypot(stepDx, stepDz);
       e.rig.root.position.set(e.x, 0, e.z);
+      e.rig.updateMotion(dt, {
+        facingAngle,
+        moving: stepDist > 0.002,
+        speedRatio: Math.min(2.0, stepDist / Math.max(0.001, dt * 4.5)),
+        moveX: stepDist > 0.002 ? stepDx / stepDist : 0,
+        moveZ: stepDist > 0.002 ? stepDz / stepDist : 0,
+        chilled: e.slowTimer > 0,
+        burning: e.burnTimer > 0,
+      });
 
-      // Contact melee damage check
       if (Math.hypot(e.x - this.playerPos.x, e.z - this.playerPos.z) < e.def.collisionRadius + this.playerDef.collisionRadius) {
         this.damagePlayer(12);
       }
@@ -1980,7 +2182,7 @@ export class NullsectorEngine {
       this.elBoss.classList.remove("hidden");
       const pct = Math.max(0, Math.round((bossRef.hp / bossRef.maxHp) * 100));
       this.elBossName.textContent = bossRef.bossPhase2
-        ? `${bossRef.def.name} · PHASE II`
+        ? `${bossRef.def.name} · 二阶段`
         : bossRef.def.name;
       this.elBossPct.textContent = `${pct}%`;
       this.elBossFill.style.width = `${pct}%`;
@@ -1998,20 +2200,13 @@ export class NullsectorEngine {
   ): void {
     if (!e.laserBeams) return;
     const beamLen = 17.5;
-    const offsets = [-0.24, 0.24]; // Twin diverging plasma beams!
-    const origins = [new THREE.Vector3(), new THREE.Vector3()];
-
-    if (e.rig.laserLeftNode && e.rig.laserRightNode) {
-      e.rig.laserLeftNode.getWorldPosition(origins[0]);
-      e.rig.laserRightNode.getWorldPosition(origins[1]);
-      origins[0].y = 1.35;
-      origins[1].y = 1.35;
-    } else {
-      const rx = Math.cos(centerAngle) * 0.48;
-      const rz = -Math.sin(centerAngle) * 0.48;
-      origins[0].set(e.x - rx, 1.35, e.z - rz);
-      origins[1].set(e.x + rx, 1.35, e.z + rz);
-    }
+    const offsets = [-0.24, 0.24];
+    const rx = Math.cos(centerAngle) * 0.72;
+    const rz = -Math.sin(centerAngle) * 0.72;
+    const origins = [
+      new THREE.Vector3(e.x - rx, 1.45, e.z - rz),
+      new THREE.Vector3(e.x + rx, 1.45, e.z + rz),
+    ];
 
     for (let i = 0; i < 2; i++) {
       const ang = centerAngle + offsets[i];
@@ -2019,7 +2214,6 @@ export class NullsectorEngine {
       const dx = Math.sin(ang);
       const dz = Math.cos(ang);
 
-      // Ray-march against arena perimeter walls so beams clip cleanly with sizzling wall sparks!
       let actualLen = beamLen;
       if (this.floor) {
         for (let step = 0.8; step <= beamLen; step += 0.45) {
@@ -2034,7 +2228,6 @@ export class NullsectorEngine {
       beam.setPose(origins[i], ang, actualLen);
 
       if (checkDamage) {
-        // Sizzling impact sparks where the plasma beam carves the arena wall!
         if (Math.random() < 0.72) {
           this.spawnSparks(
             origins[i].x + dx * actualLen,
@@ -2044,7 +2237,6 @@ export class NullsectorEngine {
             2
           );
         }
-        // Exact 2D point-to-segment distance check against Seinorin (clamped to wall!)
         const px = this.playerPos.x - origins[i].x;
         const pz = this.playerPos.z - origins[i].z;
         const proj = Math.max(0, Math.min(actualLen, px * dx + pz * dz));
@@ -2059,10 +2251,7 @@ export class NullsectorEngine {
   }
 
   private spawnEnemyShot(e: EnemyActor, angle: number, speed: number, damage: number): void {
-    const start = new THREE.Vector3(e.x + Math.sin(angle) * 0.6, 1.05, e.z + Math.cos(angle) * 0.6);
-    if (e.rig.muzzleNode) {
-      e.rig.muzzleNode.getWorldPosition(start);
-    }
+    const start = e.rig.getMuzzleWorldPos(new THREE.Vector3());
     this.spawnBullet({
       fromPlayer: false,
       x: start.x,
@@ -2119,21 +2308,31 @@ export class NullsectorEngine {
     splashRadius?: number;
     life: number;
   }): void {
-    const mesh = new THREE.Mesh(
-      opts.fromPlayer ? this.bulletGeoPlayer : this.bulletGeoEnemy,
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(opts.color) })
+    // Dual-layer luminous bullet: bright white inner core (triggers sleek UnrealBloom) + colored additive halo
+    const group = new THREE.Group();
+    const core = new THREE.Mesh(
+      opts.fromPlayer ? this.bulletCorePlayerGeo : this.bulletCoreEnemyGeo,
+      this.bulletCoreWhiteMat
     );
-    const ink = new THREE.Mesh(
-      opts.fromPlayer ? this.bulletGeoPlayer : this.bulletGeoEnemy,
-      this.bulletOutlineMat
+    const halo = new THREE.Mesh(
+      opts.fromPlayer ? this.bulletHaloPlayerGeo : this.bulletHaloEnemyGeo,
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(opts.color),
+        transparent: true,
+        opacity: opts.fromPlayer ? 0.82 : 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
     );
-    ink.scale.setScalar(1.38);
-    mesh.add(ink);
-    if (opts.fromPlayer && opts.radius >= 0.26) {
-      mesh.scale.setScalar(1.75);
+    group.add(core, halo);
+    if (opts.fromPlayer) {
+      group.rotation.y = Math.atan2(opts.vx, opts.vz);
+      if (opts.radius >= 0.26) {
+        group.scale.setScalar(1.65);
+      }
     }
-    mesh.position.set(opts.x, opts.y, opts.z);
-    this.fxGroup.add(mesh);
+    group.position.set(opts.x, opts.y, opts.z);
+    this.fxGroup.add(group);
 
     this.bullets.push({
       fromPlayer: opts.fromPlayer,
@@ -2153,7 +2352,7 @@ export class NullsectorEngine {
       slowDuration: opts.slowDuration ?? 0,
       splashRadius: opts.splashRadius ?? 0,
       life: opts.life,
-      mesh,
+      mesh: group,
     });
   }
 
@@ -2224,7 +2423,7 @@ export class NullsectorEngine {
               e.slowFactor = Math.min(e.slowFactor, Math.max(0.28, 1 - b.slowPct));
               e.rig.flashHit(0x67e8f9);
               if (newlyChilled) {
-                this.spawnDamagePop(e.x, 1.95, e.z, "CHILL", "chill");
+                this.spawnDamagePop(e.x, 1.95, e.z, "冰缓", "chill");
               }
             }
 
@@ -2314,22 +2513,20 @@ export class NullsectorEngine {
     }
     this.audio.playHit(isCrit);
 
-    // Floating 90s OVA screen-space damage popup!
     const label =
       popStyle === "burn"
-        ? `🔥${amount}`
+        ? `灼烧 ${amount}`
         : popStyle === "chill"
-          ? `❄${amount}`
+          ? `冰缓 ${amount}`
           : popStyle === "pierce"
-            ? `${amount} AP`
+            ? `${amount} 穿甲`
             : isCrit
               ? `${amount}!`
               : `${amount}`;
-    this.spawnDamagePop(e.x, e.def.isBoss ? 2.6 : 1.5, e.z, label, popStyle);
+    this.spawnDamagePop(e.x, e.def.isBoss ? 2.8 : 1.7, e.z, label, popStyle);
 
     if (e.hp > 0) return;
 
-    // Enemy destroyed!
     const idx = this.enemies.indexOf(e);
     if (idx !== -1) this.enemies.splice(idx, 1);
     this.scene.remove(e.rig.root);
@@ -2351,24 +2548,22 @@ export class NullsectorEngine {
     this.score += e.def.scoreValue * mult;
     this.playerEnergy = Math.min(this.playerMaxEnergy, this.playerEnergy + 12);
 
-    // Kirino `mod_vamp_siphon` (Nano-Leech Matrix): heal HP on every kill!
     const killHeal = this.getBuildModifiers().killHealHp;
     if (killHeal > 0 && this.playerHp < this.playerMaxHp) {
       this.playerHp = Math.min(this.playerMaxHp, this.playerHp + killHeal);
       this.spawnSparks(this.playerPos.x, 1.1, this.playerPos.z, "#34d399", 6);
-      this.spawnDamagePop(this.playerPos.x, 2.0, this.playerPos.z, `+${killHeal} HP`, "heal");
+      this.spawnDamagePop(this.playerPos.x, 2.0, this.playerPos.z, `+${killHeal} 生命`, "heal");
     }
 
     const isHeavy = e.def.baseHp >= 200;
     this.audio.playExplosion(e.def.isBoss || isHeavy);
-    this.shake = Math.max(this.shake, e.def.isBoss ? 1.2 : isHeavy ? 0.58 : 0.25);
-    this.spawnSparks(e.x, 0.9, e.z, e.def.projectileColor, e.def.isBoss ? 56 : isHeavy ? 26 : 14);
+    this.shake = Math.max(this.shake, e.def.isBoss ? 1.15 : isHeavy ? 0.55 : 0.22);
+    this.spawnSparks(e.x, 0.9, e.z, e.def.projectileColor, e.def.isBoss ? 52 : isHeavy ? 24 : 12);
 
-    // Cinder Flame-Trooper fuel-tank detonation on death (chain-reacts nearby enemies!)
     if (e.def.firePattern === "flame_cone_sweep") {
       this.spawnShockRing(e.x, e.z, 3.2, 0xf97316, 0.4);
       this.spawnSparks(e.x, 1.0, e.z, "#f97316", 24);
-      this.spawnDamagePop(e.x, 2.1, e.z, "TANK RUPTURE!", "burn");
+      this.spawnDamagePop(e.x, 2.1, e.z, "燃料罐引爆！", "burn");
       for (const other of [...this.enemies]) {
         if (other.hp > 0 && Math.hypot(other.x - e.x, other.z - e.z) <= 3.2 + other.def.collisionRadius) {
           this.damageEnemy(other, 65, true, "burn");
@@ -2380,7 +2575,6 @@ export class NullsectorEngine {
       }
     }
 
-    // Dramatic 90s anime slow-motion kill freeze on Heavy/Elite & Boss takedowns!
     if (e.def.isBoss) {
       this.hitstop = 0.085;
       this.slowmoTimer = 0.62;
@@ -2398,7 +2592,6 @@ export class NullsectorEngine {
       this.hitstop = Math.max(this.hitstop, 0.032);
     }
 
-    // Award persistent Core Lab Data Cores!
     const coreReward = e.def.isBoss
       ? e.def.role === "midboss"
         ? 25
@@ -2408,7 +2601,6 @@ export class NullsectorEngine {
         : 2;
     this.meta.addDataCores(coreReward);
 
-    // Drop generous scrap / occasional medkit orb so players can build cyber-implant synergies!
     const scrapDrop = e.def.isBoss ? 160 : isHeavy ? 65 : 28;
     this.spawnPickup(e.x, e.z, Math.random() < 0.22 ? "med" : "scrap", scrapDrop);
 
@@ -2416,13 +2608,13 @@ export class NullsectorEngine {
       this.bossAlive = false;
       this.bossDefeated = true;
       this.liftUnlocked = true;
-      this.spawnDamagePop(e.x, 3.0, e.z, `+${coreReward} CORES`, "pierce");
+      this.spawnDamagePop(e.x, 3.0, e.z, `+${coreReward} 数据核心`, "pierce");
       this.cb.onAlert(
-        `${e.def.name} DESTROYED · +${coreReward} CORES`,
+        `已击破「${e.def.name}」 · +${coreReward} 核心`,
         this.floorIndex < ZONES.length
-          ? `LIFT UNLOCKED · EXTRACT TO B${this.floorIndex + 1} FOR FREE IMPLANT DRAFT`
-          : "STEP ON THE EXTRACTION LIFT TO COMPLETE RUN",
-        4.0
+          ? `电梯已开启，前往 B${this.floorIndex + 1} 层`
+          : "步入撤离电梯即可完成本次行动",
+        3.6
       );
     }
   }
@@ -2493,12 +2685,12 @@ export class NullsectorEngine {
       if (dist < 0.85) {
         if (p.kind === "med") {
           this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 28);
-          this.spawnDamagePop(this.playerPos.x, 1.8, this.playerPos.z, "+28 HP", "heal");
+          this.spawnDamagePop(this.playerPos.x, 1.8, this.playerPos.z, "+28 生命", "heal");
         } else {
           const gained = Math.round(p.value * scrapMult);
           this.scrap += gained;
           this.score += gained * 5;
-          this.spawnDamagePop(this.playerPos.x, 1.8, this.playerPos.z, `+${gained} SCRAP`, "crit");
+          this.spawnDamagePop(this.playerPos.x, 1.8, this.playerPos.z, `+${gained} 废料`, "crit");
         }
         this.audio.playHit(true);
         this.fxGroup.remove(p.mesh);
@@ -2599,12 +2791,27 @@ export class NullsectorEngine {
         this.beams.splice(i, 1);
       }
     }
+
+    // Fade dash afterimages smoothly
+    for (let i = this.afterimages.length - 1; i >= 0; i--) {
+      const af = this.afterimages[i];
+      af.life -= dt;
+      const frac = Math.max(0, af.life / af.maxLife);
+      const mat = af.mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = frac * 0.62;
+      if (af.life <= 0) {
+        this.fxGroup.remove(af.mesh);
+        mat.dispose();
+        this.afterimages.splice(i, 1);
+      }
+    }
   }
 
   private finishRun(victory: boolean): void {
     this.ended = true;
     this.paused = false;
     this.elImplantOverlay.classList.add("hidden");
+    this.elCrosshair.classList.add("hidden");
     this.audio.stopBgm();
     this.cb.onGameEnd(victory, this.score, this.kills, this.floorIndex);
   }
@@ -2615,10 +2822,9 @@ export class NullsectorEngine {
     const W = this.minimapCanvas.width;
     const H = this.minimapCanvas.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#071012";
+    ctx.fillStyle = "#0a101b";
     ctx.fillRect(0, 0, W, H);
 
-    // Compute bounds
     let minX = Infinity;
     let maxX = -Infinity;
     let minZ = Infinity;
@@ -2629,29 +2835,27 @@ export class NullsectorEngine {
       minZ = Math.min(minZ, r.z - r.d * 0.5);
       maxZ = Math.max(maxZ, r.z + r.d * 0.5);
     }
-    const pad = 14;
+    const pad = 12;
     const scale = Math.min((W - pad * 2) / Math.max(1, maxX - minX), (H - pad * 2) / Math.max(1, maxZ - minZ));
     const ox = (W - (maxX - minX) * scale) * 0.5 - minX * scale;
     const oz = (H - (maxZ - minZ) * scale) * 0.5 - minZ * scale;
     const tx = (x: number) => ox + x * scale;
     const tz = (z: number) => oz + z * scale;
 
-    // Corridors
-    ctx.fillStyle = "#16282a";
+    ctx.fillStyle = "#192438";
     for (const c of this.floor.corridors) {
       ctx.fillRect(tx(c.x - c.w * 0.5), tz(c.z - c.d * 0.5), c.w * scale, c.d * scale);
     }
-    // Rooms
     for (const r of this.floor.rooms) {
       ctx.fillStyle =
         r.job === "boss"
-          ? "#3b1725"
+          ? "#3b172c"
           : r.job === "uplink"
-            ? "#132e38"
+            ? "#143046"
             : r.job === "lift"
-              ? "#1c3326"
-              : "#1d2c2e";
-      ctx.strokeStyle = r.discovered ? "#34d399" : "#2b4244";
+              ? "#15362c"
+              : "#1d293e";
+      ctx.strokeStyle = r.discovered ? "#38bdf8" : "#2a3952";
       ctx.lineWidth = 1;
       const rx = tx(r.x - r.w * 0.5);
       const rz = tz(r.z - r.d * 0.5);
@@ -2659,27 +2863,34 @@ export class NullsectorEngine {
       ctx.strokeRect(rx, rz, r.w * scale, r.d * scale);
     }
 
-    // Uplink & Lift icons
     ctx.fillStyle = this.uplinkDone ? "#34d399" : "#38bdf8";
     ctx.beginPath();
-    ctx.arc(tx(this.floor.uplinkPos.x), tz(this.floor.uplinkPos.z), 3.5, 0, Math.PI * 2);
+    ctx.arc(tx(this.floor.uplinkPos.x), tz(this.floor.uplinkPos.z), 3.4, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = this.liftUnlocked ? "#34d399" : "#f59e0b";
+    ctx.fillStyle = this.liftUnlocked ? "#34d399" : "#fbbf24";
     ctx.fillRect(tx(this.floor.liftPos.x) - 3, tz(this.floor.liftPos.z) - 3, 6, 6);
 
-    // Enemies
     for (const e of this.enemies) {
       ctx.fillStyle = e.def.isBoss ? "#c084fc" : "#f43f5e";
       ctx.beginPath();
-      ctx.arc(tx(e.x), tz(e.z), e.def.isBoss ? 4.5 : 2.2, 0, Math.PI * 2);
+      ctx.arc(tx(e.x), tz(e.z), e.def.isBoss ? 4.4 : 2.1, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Player (Seinorin)
+    // Player dot + tiny facing direction tick
+    const px = tx(this.playerPos.x);
+    const pz = tz(this.playerPos.z);
+    ctx.strokeStyle = "#a855f7";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(px, pz);
+    ctx.lineTo(px + Math.sin(this.playerAimAngle) * 7, pz + Math.cos(this.playerAimAngle) * 7);
+    ctx.stroke();
+
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(tx(this.playerPos.x), tz(this.playerPos.z), 3.2, 0, Math.PI * 2);
+    ctx.arc(px, pz, 3.0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -2718,40 +2929,38 @@ export class NullsectorEngine {
 
   private formatImplantStats(imp: ImplantDef): string[] {
     const lines: string[] = [];
-    if (imp.extraPellets > 0) lines.push(`+${imp.extraPellets} Pellets per shot`);
-    if (imp.spreadBonusDeg > 0) lines.push(`+${imp.spreadBonusDeg}° Fan spread`);
+    if (imp.extraPellets > 0) lines.push(`每次射击额外 +${imp.extraPellets} 枚弹丸`);
+    if (imp.spreadBonusDeg > 0) lines.push(`扇面扩散 +${imp.spreadBonusDeg}°`);
     if (imp.damageMult !== 1.0) {
       const pct = Math.round((imp.damageMult - 1) * 100);
-      lines.push(`${pct >= 0 ? "+" : ""}${pct}% Weapon damage`);
+      lines.push(`武器伤害 ${pct >= 0 ? "+" : ""}${pct}%`);
     }
-    if (imp.burnDps > 0) lines.push(`Ignite ${imp.burnDps} DPS for ${imp.burnDurationSec}s`);
-    if (imp.armorPen > 0) lines.push(`+${Math.round(imp.armorPen * 100)}% Armor Pen vs Elites & Boss`);
-    if (imp.pierceCount > 0) lines.push(`+${imp.pierceCount} Bullet pierce`);
-    if (imp.maxEnergyBonus > 0) lines.push(`+${imp.maxEnergyBonus} Max Energy & Arc Siphon`);
-    if (imp.cooldownMult < 1.0) lines.push(`-${Math.round((1 - imp.cooldownMult) * 100)}% Skill cooldowns`);
-    if (imp.slowPct > 0) lines.push(`Chill -${Math.round(imp.slowPct * 100)}% enemy speed (${imp.slowDurationSec}s)`);
-    if (imp.killHealHp > 0) lines.push(`+${imp.killHealHp} HP Nano-Leech on every kill`);
-    if (imp.moveSpeedMult > 1.0) lines.push(`+${Math.round((imp.moveSpeedMult - 1) * 100)}% Move & Dash agility`);
+    if (imp.burnDps > 0) lines.push(`附加灼烧 ${imp.burnDps}/秒（持续 ${imp.burnDurationSec} 秒）`);
+    if (imp.armorPen > 0) lines.push(`对精英与首领护甲穿透 +${Math.round(imp.armorPen * 100)}%`);
+    if (imp.pierceCount > 0) lines.push(`弹道穿透目标 +${imp.pierceCount}`);
+    if (imp.maxEnergyBonus > 0) lines.push(`能量上限 +${imp.maxEnergyBonus}，电弧命中回能`);
+    if (imp.cooldownMult < 1.0) lines.push(`技能冷却缩减 -${Math.round((1 - imp.cooldownMult) * 100)}%`);
+    if (imp.slowPct > 0) lines.push(`冰缓减速 -${Math.round(imp.slowPct * 100)}%（持续 ${imp.slowDurationSec} 秒）`);
+    if (imp.killHealHp > 0) lines.push(`每次击破回复 +${imp.killHealHp} 生命`);
+    if (imp.moveSpeedMult > 1.0) lines.push(`移动与冲刺敏捷 +${Math.round((imp.moveSpeedMult - 1) * 100)}%`);
     return lines;
   }
 
   private renderImplantTerminal(): void {
     this.elImplantScrap.textContent = String(this.scrap);
     if (this.draftIsFree && this.pendingFloorAdvance !== null) {
-      this.elImplantEyebrow.textContent = `SECTOR B${this.floorIndex} CLEARED · FREE CYBER-IMPLANT DRAFT`;
-      this.elImplantTitle.textContent = `CHOOSE 1 FREE MOD BEFORE B${this.pendingFloorAdvance}`;
-      this.elImplantSubtitle.textContent =
-        "Kirino Go roguelite sector reward: pick 1 free cyber-implant, then descend with +40 HP restored.";
-      this.elBtnImplantClose.textContent = `SKIP & DESCEND TO B${this.pendingFloorAdvance}`;
+      this.elImplantEyebrow.textContent = `B${this.floorIndex} 层通关奖励`;
+      this.elImplantTitle.textContent = `免费任选 1 枚芯片前往 B${this.pendingFloorAdvance} 层`;
+      this.elImplantSubtitle.textContent = "选择后自动恢复 40 点生命并进入下一扇区";
+      this.elBtnImplantClose.textContent = `跳过并前往 B${this.pendingFloorAdvance} 层`;
     } else {
-      this.elImplantEyebrow.textContent = "KIRINO GO · FIELD CYBER-IMPLANT TERMINAL";
-      this.elImplantTitle.textContent = "WEAPON MODS & NEURAL IMPLANTS";
-      this.elImplantSubtitle.textContent =
-        "Spend Scrap salvaged from hostiles to stack Kirino-verified mods across all 6 firearms.";
-      this.elBtnImplantClose.textContent = "RESUME OPERATION [TAB]";
+      this.elImplantEyebrow.textContent = "武装改装";
+      this.elImplantTitle.textContent = "战术芯片终端";
+      this.elImplantSubtitle.textContent = "消耗废料安装可叠加芯片，效果对全部 6 把武器生效";
+      this.elBtnImplantClose.textContent = "继续战斗";
     }
 
-    this.elBtnMedkit.textContent = `SCRAP MEDKIT (+${ECONOMY_RULES.medkitHpHeal} HP · ${ECONOMY_RULES.medkitScrapCost} SCRAP)`;
+    this.elBtnMedkit.textContent = `医疗包 +${ECONOMY_RULES.medkitHpHeal} 生命（${ECONOMY_RULES.medkitScrapCost} 废料）`;
     this.elBtnMedkit.disabled =
       this.scrap < ECONOMY_RULES.medkitScrapCost || this.playerHp >= this.playerMaxHp;
     this.elBtnReroll.disabled = this.scrap < 25;
@@ -2766,21 +2975,23 @@ export class NullsectorEngine {
       const statsHtml = this.formatImplantStats(imp)
         .map((s) => `<li>${s}</li>`)
         .join("");
+      const slotZh = imp.slot === "weapon_mod" ? "武器模组" : "战术芯片";
+      const elZh = ELEMENT_LABELS_ZH[imp.element] ?? imp.element;
       card.innerHTML = `
         <div>
           <div class="implant-card-top">
-            <span class="implant-slot-tag">${imp.slot.replace(/_/g, " ")} · ${imp.element.toUpperCase()}</span>
-            <span class="implant-stack-tag">${stacks > 0 ? `OWNED x${stacks}` : "NEW"}</span>
+            <span class="implant-slot-tag">${slotZh} · ${elZh}</span>
+            <span class="implant-stack-tag">${stacks > 0 ? `已装 ×${stacks}` : "未装备"}</span>
           </div>
           <div class="implant-card-hero">
             <img src="${imp.iconPath}" alt="${imp.name}" />
           </div>
-          <div class="implant-name">${imp.name.toUpperCase()}</div>
+          <div class="implant-name">${imp.name}</div>
           <ul class="implant-stats">${statsHtml}</ul>
         </div>
         <div class="implant-cost ${this.draftIsFree ? "free" : "paid"}">
-          <span>${this.draftIsFree ? "FREE SECTOR REWARD" : `${imp.scrapCost} SCRAP`}</span>
-          <span>${canAfford ? "INSTALL →" : "NEED SCRAP"}</span>
+          <span>${this.draftIsFree ? "免费领取" : `${imp.scrapCost} 废料`}</span>
+          <span>${canAfford ? "安装 →" : "废料不足"}</span>
         </div>
       `;
       card.addEventListener("click", () => {
@@ -2802,8 +3013,8 @@ export class NullsectorEngine {
       if (stacks <= 0) continue;
       const chip = document.createElement("span");
       chip.className = `implant-chip el-${imp.element}`;
-      const shortName = imp.name.split(" ")[0].toUpperCase();
-      chip.innerHTML = `<img src="${imp.iconPath}" alt="${shortName}" /><span>${shortName} x${stacks}</span>`;
+      const shortName = imp.name.slice(0, 4);
+      chip.innerHTML = `<img src="${imp.iconPath}" alt="${shortName}" /><span>${shortName} ×${stacks}</span>`;
       this.elImplantsHud.appendChild(chip);
     }
   }
@@ -2814,10 +3025,11 @@ export class NullsectorEngine {
     this.elSkillSlots = SKILLS.map((sk, idx) => {
       const div = document.createElement("div");
       div.className = "skill-slot ready";
+      const keyLabel = sk.hotkey === "SPACE" ? "空格" : sk.hotkey;
       div.innerHTML = `
         <img src="${sk.iconPath}" alt="${sk.name}" />
-        <span class="skill-key">${sk.hotkey}</span>
-        <span class="skill-label">${sk.name.split(" ")[0]}</span>
+        <span class="skill-key">${keyLabel}</span>
+        <span class="skill-label">${sk.name}</span>
         <div class="skill-cd hidden"></div>
       `;
       div.addEventListener("click", () => this.castSkill(idx));
@@ -2838,10 +3050,18 @@ export class NullsectorEngine {
 
     const wSlots = document.getElementById("weapon-slots")!;
     wSlots.innerHTML = "";
+    const shortWeaponNames: Record<string, string> = {
+      hornet_smg: "大黄蜂",
+      kestrel_rifle: "隼式",
+      breaker_shotgun: "破阵",
+      lance_railgun: "长枪",
+      cryo_smg: "霜牙",
+      nova_launcher: "地狱火",
+    };
     this.elWeaponSlots = WEAPONS.map((w, idx) => {
       const btn = document.createElement("button");
       btn.className = idx === 0 ? "weapon-slot active" : "weapon-slot";
-      btn.textContent = `${w.slot} ${w.name.split(" ")[0]}`;
+      btn.textContent = `${w.slot} ${shortWeaponNames[w.id] ?? w.name.slice(0, 3)}`;
       btn.addEventListener("click", () => this.selectWeapon(idx));
       wSlots.appendChild(btn);
       return btn;
@@ -2859,7 +3079,7 @@ export class NullsectorEngine {
     const w = this.currentWeapon();
     this.elWeaponIcons.forEach((img, i) => img.classList.toggle("hidden", i !== this.weaponIdx));
     this.elWeaponMode.textContent = w.fireMode;
-    this.elWeaponName.textContent = w.name.toUpperCase();
+    this.elWeaponName.textContent = w.name;
     this.elAmmo.textContent = String(this.ammo[this.weaponIdx] ?? w.magSize);
     this.elAmmoMax.textContent = `/ ${w.magSize}`;
     this.elReloading.classList.toggle("hidden", this.reloadTimer <= 0);
@@ -2874,13 +3094,13 @@ export class NullsectorEngine {
 
   private formatMetaUpgradeDesc(u: MetaUpgradeDef, rank: number): string {
     const parts: string[] = [];
-    if (u.bonusMaxHp > 0) parts.push(`+${u.bonusMaxHp}/rk Max HP (Now +${u.bonusMaxHp * rank})`);
+    if (u.bonusMaxHp > 0) parts.push(`每级生命上限 +${u.bonusMaxHp}（当前 +${u.bonusMaxHp * rank}）`);
     if (u.bonusDamagePct > 0)
-      parts.push(`+${Math.round(u.bonusDamagePct * 100)}%/rk Base DMG (Now +${Math.round(u.bonusDamagePct * rank * 100)}%)`);
+      parts.push(`每级基础伤害 +${Math.round(u.bonusDamagePct * 100)}%（当前 +${Math.round(u.bonusDamagePct * rank * 100)}%）`);
     if (u.dashCdReductionPct > 0)
-      parts.push(`-${Math.round(u.dashCdReductionPct * 100)}%/rk Dash CD · +${Math.round(u.dashIframesBonus * 1000)}ms i-frames`);
+      parts.push(`冲刺冷却 -${Math.round(u.dashCdReductionPct * 100)}%/级 · 无敌帧 +${Math.round(u.dashIframesBonus * 1000)}ms`);
     if (u.bonusStartScrap > 0)
-      parts.push(`+${u.bonusStartScrap}/rk Start Scrap · +${Math.round(u.bonusScrapPct * 100)}%/rk Salvage`);
+      parts.push(`初始废料 +${u.bonusStartScrap}/级 · 废料获取 +${Math.round(u.bonusScrapPct * 100)}%/级`);
     return parts.join(" · ");
   }
 
@@ -2889,7 +3109,6 @@ export class NullsectorEngine {
     this.elMetaCoresVal.textContent = String(cores);
     this.elCores.textContent = String(cores);
 
-    // 1) Permanent Core Lab Upgrades
     this.elMetaUpgradeCards.innerHTML = "";
     for (const u of META_UPGRADES) {
       const rank = this.meta.getRank(u.id);
@@ -2910,21 +3129,20 @@ export class NullsectorEngine {
           <div class="meta-card-head">
             <img class="meta-card-icon" src="${u.iconPath}" alt="${u.name}" />
             <div>
-              <div class="meta-card-name">${u.name.toUpperCase()}</div>
+              <div class="meta-card-name">${u.name}</div>
               <div class="meta-rank-pips">${pips}</div>
             </div>
           </div>
           <div class="meta-card-desc">${this.formatMetaUpgradeDesc(u, rank)}</div>
         </div>
         <div class="meta-card-cost ${maxed ? "maxed" : ""}">
-          <span>${maxed ? "MAX RANK" : `${cost} CORES`}</span>
-          <span>${maxed ? `LV ${rank}/${u.maxRank}` : canAfford ? `UPGRADE →` : "NEED CORES"}</span>
+          <span>${maxed ? "已满级" : `${cost} 核心`}</span>
+          <span>${maxed ? `Lv.${rank}/${u.maxRank}` : canAfford ? "强化 →" : "核心不足"}</span>
         </div>
       `;
 
       card.addEventListener("click", () => {
         if (!this.meta.buyUpgrade(u.id)) return;
-        // Apply immediate HP boost if mid-run!
         if (this.running && !this.ended && u.bonusMaxHp > 0) {
           this.playerMaxHp += u.bonusMaxHp;
           this.playerHp = Math.min(this.playerMaxHp, this.playerHp + u.bonusMaxHp);
@@ -2936,7 +3154,6 @@ export class NullsectorEngine {
       this.elMetaUpgradeCards.appendChild(card);
     }
 
-    // 2) Switchable Seinorin Tactical Skins
     const activeSkin = this.meta.getEquippedSkin();
     this.elMetaSkinCards.innerHTML = "";
     for (const sk of SKINS) {
@@ -2954,11 +3171,11 @@ export class NullsectorEngine {
       card.innerHTML = `
         <img class="skin-portrait" src="${sk.portraitPath}" alt="${sk.name}" style="border-color:${sk.auraHex}" />
         <div class="skin-body">
-          <div class="skin-name">${sk.name.toUpperCase()}</div>
+          <div class="skin-name">${sk.name}</div>
           <div class="skin-swatches">${swatches}</div>
           <div class="skin-tagline">${sk.tagline}</div>
           <div class="skin-status ${equipped ? "equipped" : ""}">
-            ${equipped ? "● EQUIPPED" : unlocked ? "CLICK TO EQUIP" : `UNLOCK · ${sk.coreCost} CORES`}
+            ${equipped ? "● 已穿戴" : unlocked ? "点击穿戴" : `解锁 · ${sk.coreCost} 核心`}
           </div>
         </div>
       `;
@@ -2970,11 +3187,7 @@ export class NullsectorEngine {
         this.applyActiveSkin();
         this.renderMetaLab();
         if (this.running && !this.ended) {
-          this.cb.onAlert(
-            `SKIN EQUIPPED · ${sk.name.toUpperCase()}`,
-            "LIVE 3D MESH & 90s OVA HUD PORTRAIT UPDATED",
-            2.2
-          );
+          this.cb.onAlert(`已切换外观「${sk.name}」`, "外观与头像已实时生效", 2.0);
         }
       });
       this.elMetaSkinCards.appendChild(card);
@@ -2987,7 +3200,7 @@ export class NullsectorEngine {
     this.elCores.textContent = String(this.meta.getDataCores());
     if (this.combo >= 2) {
       this.elCombo.classList.remove("hidden");
-      this.elComboMult.textContent = `x${Math.min(15, this.combo)}`;
+      this.elComboMult.textContent = `×${Math.min(15, this.combo)}`;
     } else {
       this.elCombo.classList.add("hidden");
     }
@@ -2997,20 +3210,19 @@ export class NullsectorEngine {
     this.elEnFill.style.width = `${Math.max(0, (this.playerEnergy / this.playerMaxEnergy) * 100)}%`;
     this.elEnVal.textContent = String(Math.floor(this.playerEnergy));
 
-    // Shift Dodge Dash HUD indicator
     const isDashing = this.dashTimer > 0;
     const dashReady = this.dashCooldown <= 0;
     this.elDashPill.classList.toggle("dashing", isDashing);
     this.elDashPill.classList.toggle("ready", !isDashing && dashReady);
     this.elDashStatus.textContent = isDashing
-      ? "PHASE I-FRAMES"
+      ? "相位闪避中"
       : dashReady
-        ? "DODGE DASH READY"
-        : `RECHARGE ${this.dashCooldown.toFixed(1)}S`;
+        ? "冲刺就绪"
+        : `冷却 ${this.dashCooldown.toFixed(1)}s`;
 
-    // Reactive 90s OVA Seinorin Portrait Expression (Overdrive Surge -> Low HP / Hit -> Active Skin Base!)
     const isOverdrive = this.portraitOverdriveTimer > 0;
-    const isHurt = !isOverdrive && (this.portraitHurtTimer > 0 || this.playerHp / this.playerMaxHp <= 0.45);
+    const isLowHp = this.playerHp / this.playerMaxHp <= 0.45;
+    const isHurt = !isOverdrive && (this.portraitHurtTimer > 0 || isLowHp);
     const activeSkin = this.meta.getEquippedSkin();
     const showNormal = !isOverdrive && !isHurt;
     this.elPortraitBase.classList.toggle("hidden", !showNormal || activeSkin.id !== "skin_unit07_classic");
@@ -3022,14 +3234,16 @@ export class NullsectorEngine {
     this.elPortraitFrame.classList.toggle("state-hurt", isHurt);
     this.elPortraitFrame.style.borderColor = showNormal ? activeSkin.auraHex : "";
     this.elPortraitTag.textContent = isOverdrive
-      ? "OVERDRIVE"
+      ? "超频模式"
       : isHurt
-        ? "CRITICAL"
+        ? isLowHp
+          ? "生命危机"
+          : "受击"
         : activeSkin.id === "skin_cryo_valkyrie"
-          ? "VALKYRIE"
+          ? "冰霜女武神"
           : activeSkin.id === "skin_crimson_phantom"
-            ? "PHANTOM"
-            : "SEINORIN";
+            ? "幻影零号"
+            : "星野凛";
 
     this.elSkillSlots.forEach((slot, i) => {
       const cd = this.skillCooldowns[i] ?? 0;
@@ -3050,6 +3264,12 @@ export class NullsectorEngine {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      if (this.composer) {
+        this.composer.setSize(window.innerWidth, window.innerHeight);
+      }
+      if (this.bloomPass) {
+        this.bloomPass.setSize(window.innerWidth, window.innerHeight);
+      }
     });
 
     window.addEventListener("keydown", (e) => {
@@ -3097,14 +3317,20 @@ export class NullsectorEngine {
 
     window.addEventListener("keyup", (e) => this.keys.delete(e.code));
 
-    this.canvas.addEventListener("mousemove", (e) => {
+    // Bind mousemove globally on window so aiming NEVER stalls over HUD edges!
+    window.addEventListener("mousemove", (e) => {
       const rect = this.canvas.getBoundingClientRect();
-      this.mouseNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      this.mouseNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.mouseNdc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      this.mouseNdc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      this.lastMouseMoveMs = performance.now();
+      this.elCrosshair.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
     });
 
     this.canvas.addEventListener("mousedown", (e) => {
-      if (e.button === 0 && !this.paused && !this.metaLabOpen) this.mouseDown = true;
+      if (e.button === 0 && !this.paused && !this.metaLabOpen) {
+        this.mouseDown = true;
+        this.lastMouseMoveMs = performance.now();
+      }
     });
     window.addEventListener("mouseup", (e) => {
       if (e.button === 0) this.mouseDown = false;
