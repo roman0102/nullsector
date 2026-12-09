@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>零号扇区 · NULLSECTOR</title>
+    <script type="module" crossorigin src="./assets/index-CRUNOJf-.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DMh_9I8I.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- 柔和电影暗角氛围层 -->
+      <div class="vignette-overlay" aria-hidden="true"></div>
+
+      <!-- 战斗伤害与状态飘字层 -->
+      <div id="damage-layer" class="damage-layer" aria-hidden="true"></div>
+
+      <!-- 精致战术自定义准星 -->
+      <div id="custom-crosshair" class="custom-crosshair hidden" aria-hidden="true">
+        <span class="ch-ring"></span>
+        <span class="ch-dot"></span>
+      </div>
+
+      <!-- 极简中文游戏 HUD -->
+      <div id="hud" class="hud hidden">
+        <!-- 左上：扇区编号 / 名称 / 极简目标 / 资源 -->
+        <div class="hud-top-left">
+          <div class="floor-row">
+            <span id="hud-floor-code" class="floor-code">B1</span>
+            <div class="floor-meta">
+              <div id="hud-zone-name" class="zone-name">河门地下换乘站</div>
+              <div id="hud-objective" class="objective-line">占领中继终端以开启电梯</div>
+            </div>
+          </div>
+          <div class="resource-row">
+            <span class="res-chip"><i class="dot score"></i><b id="hud-score">000000</b></span>
+            <span class="res-chip"><i class="dot scrap"></i>废料 <b id="hud-scrap">0</b></span>
+            <span class="res-chip"><i class="dot core"></i>核心 <b id="hud-cores">60</b></span>
+          </div>
+          <div id="hud-implants" class="implant-chips"></div>
+          <div id="hud-combo" class="combo-badge hidden">
+            <span id="hud-combo-mult" class="combo-mult">x2</span>
+            <span class="combo-tag">连击</span>
+          </div>
+        </div>
+
+        <!-- 顶部中央：平时完全留白，仅在占领中继、首领战或过场提示时出现 -->
+        <div class="hud-top-center">
+          <div id="hud-uplink-bar" class="uplink-bar hidden">
+            <div class="uplink-header">
+              <span>中继终端同步中</span>
+              <span id="hud-uplink-pct">0%</span>
+            </div>
+            <div class="uplink-track"><div id="hud-uplink-fill" class="uplink-fill"></div></div>
+          </div>
+
+          <div id="hud-boss" class="boss-bar hidden">
+            <div class="boss-header">
+              <span id="hud-boss-name">首领</span>
+              <span id="hud-boss-pct">100%</span>
+            </div>
+            <div class="boss-track"><div id="hud-boss-fill" class="boss-fill"></div></div>
+          </div>
+
+          <div id="hud-alert" class="center-alert hidden">
+            <div id="hud-alert-title" class="alert-title"></div>
+            <div id="hud-alert-sub" class="alert-sub"></div>
+          </div>
+        </div>
+
+        <!-- 右上：精致雷达小地图 + 3个极简功能键 -->
+        <div class="hud-top-right">
+          <div class="minimap-box">
+            <canvas id="minimap-canvas" width="152" height="152"></canvas>
+          </div>
+          <div class="quick-actions">
+            <button id="btn-shop" class="quick-btn" title="武装芯片 (TAB)">芯片 <kbd>TAB</kbd></button>
+            <button id="btn-meta" class="quick-btn accent" title="换装与强化 (L)">强化 <kbd>L</kbd></button>
+            <button id="btn-mute" class="quick-btn icon" title="开关音效">音效 开</button>
+          </div>
+        </div>
+
+        <!-- 左下：主角反应头像 + 3技能 + 生命/能量 + 冲刺 -->
+        <div class="hud-bottom-left">
+          <div id="portrait-frame" class="portrait-frame">
+            <img id="hud-portrait-base" class="portrait-img" src="./assets/art/ui/portrait_hero_rin.png" alt="清野凛" />
+            <img id="hud-portrait-valkyrie" class="portrait-img hidden" src="./assets/art/ui/portrait_hero_rin_valkyrie.png" alt="冰霜女武神" />
+            <img id="hud-portrait-phantom" class="portrait-img hidden" src="./assets/art/ui/portrait_hero_rin_phantom.png" alt="幻影零号" />
+            <img id="hud-portrait-hurt" class="portrait-img hidden" src="./assets/art/ui/portrait_hero_rin_hurt.png" alt="受创" />
+            <img id="hud-portrait-overdrive" class="portrait-img hidden" src="./assets/art/ui/portrait_hero_rin_overdrive.png" alt="超频" />
+            <div id="hud-portrait-tag" class="portrait-tag">清野凛</div>
+          </div>
+          <div class="vitals-col">
+            <div class="skills-row" id="skills-row"></div>
+            <div class="bar-row">
+              <span class="bar-lbl hp">生命</span>
+              <div class="bar-track"><div id="hud-hp-fill" class="bar-fill hp"></div></div>
+              <span id="hud-hp-val" class="bar-num">150</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-lbl en">能量</span>
+              <div class="bar-track"><div id="hud-en-fill" class="bar-fill en"></div></div>
+              <span id="hud-en-val" class="bar-num">100</span>
+            </div>
+            <div id="hud-dash" class="dash-pill ready">
+              <span class="dash-key">SHIFT</span>
+              <span id="hud-dash-status" class="dash-status">冲刺就绪</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部中央：精简通讯框 -->
+        <div id="hud-radio" class="hud-radio hidden">
+          <img id="hud-operator-portrait" class="radio-avatar" src="./assets/art/ui/portrait_operator.png" alt="领航员" />
+          <div class="radio-body">
+            <span class="radio-tag">领航员</span>
+            <span id="hud-radio-text" class="radio-text"></span>
+          </div>
+        </div>
+
+        <!-- 右下：当前武器与弹药 + 1-6 切枪 -->
+        <div class="hud-bottom-right">
+          <div class="weapon-card">
+            <div id="hud-weapon-icons" class="weapon-icon-stack"></div>
+            <div class="weapon-info">
+              <div id="hud-weapon-mode" class="weapon-mode">高速连射</div>
+              <div id="hud-weapon-name" class="weapon-name">大黄蜂冲锋枪</div>
+              <div class="ammo-line">
+                <span id="hud-ammo" class="ammo-cur">36</span>
+                <span id="hud-ammo-max" class="ammo-max">/ 36</span>
+                <span id="hud-reloading" class="reloading-tag hidden">换弹中</span>
+              </div>
+            </div>
+          </div>
+          <div class="weapon-slots" id="weapon-slots"></div>
+        </div>
+      </div>
+
+      <!-- 静默预加载图标，保证打开芯片/强化界面 0ms 显示 -->
+      <div style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;" aria-hidden="true">
+        <img src="./assets/art/ui/icon_mod_spread.png" alt="" />
+        <img src="./assets/art/ui/icon_mod_blaze.png" alt="" />
+        <img src="./assets/art/ui/icon_mod_salt.png" alt="" />
+        <img src="./assets/art/ui/icon_mod_capacitor.png" alt="" />
+        <img src="./assets/art/ui/icon_mod_cryo.png" alt="" />
+        <img src="./assets/art/ui/icon_mod_vamp.png" alt="" />
+        <img src="./assets/art/ui/icon_meta_hull.png" alt="" />
+        <img src="./assets/art/ui/icon_meta_damage.png" alt="" />
+        <img src="./assets/art/ui/icon_meta_dash.png" alt="" />
+        <img src="./assets/art/ui/icon_meta_salvage.png" alt="" />
+      </div>
+
+      <!-- 武装芯片终端 (TAB) -->
+      <div id="implant-overlay" class="overlay hidden">
+        <div class="implant-modal">
+          <div class="implant-header">
+            <div>
+              <div id="implant-eyebrow" class="eyebrow">武装改装</div>
+              <h2 id="implant-title" class="implant-title">选择战术芯片</h2>
+            </div>
+            <div class="wallet-pill scrap">
+              <span>废料</span>
+              <b id="implant-scrap-val">0</b>
+            </div>
+          </div>
+          <p id="implant-subtitle" class="implant-subtitle"></p>
+          <div id="implant-cards" class="implant-cards"></div>
+          <div class="implant-footer">
+            <button id="btn-medkit" class="btn-utility">医疗包 +45 生命（80 废料）</button>
+            <button id="btn-reroll" class="btn-utility">刷新（25 废料）</button>
+            <button id="btn-implant-close" class="btn-primary">继续战斗</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 核心强化与换装室 (L) -->
+      <div id="meta-overlay" class="overlay hidden">
+        <div class="meta-modal">
+          <div class="implant-header">
+            <div>
+              <div class="eyebrow">永久强化与换装</div>
+              <h2 class="implant-title">核心实验室</h2>
+            </div>
+            <div class="wallet-pill core">
+              <span>数据核心</span>
+              <b id="meta-cores-val">60</b>
+            </div>
+          </div>
+          <div class="meta-section-label">属性强化</div>
+          <div id="meta-upgrade-cards" class="meta-upgrade-grid"></div>
+          <div class="meta-section-label">清野凛 · 换装</div>
+          <div id="meta-skin-cards" class="meta-skin-grid"></div>
+          <div class="implant-footer">
+            <div class="meta-hint">击败敌人、同步中继与首领可获得数据核心，强化永久保存</div>
+            <button id="btn-meta-close" class="btn-primary">返回</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 极简主界面 -->
+      <div id="title-overlay" class="overlay title-screen">
+        <div class="overlay-bg" style="background-image: url('./assets/art/concepts/01_zone_transit.png')"></div>
+        <div class="title-layout">
+          <div class="title-hero-showcase">
+            <div class="hero-glow"></div>
+            <img class="title-hero-img" src="./assets/art/ui/portrait_hero_rin.png" alt="清野凛" />
+          </div>
+          <div class="title-card">
+            <div class="eyebrow">NULLSECTOR</div>
+            <h1 class="game-title">零号扇区</h1>
+            <div class="overlay-actions">
+              <button id="btn-start" class="btn-primary">开始行动</button>
+              <button id="btn-title-lab" class="btn-lab">换装与强化</button>
+              <button id="btn-boss" class="btn-secondary">首领挑战</button>
+            </div>
+            <div class="title-controls">
+              <span><kbd>WASD</kbd>移动</span>
+              <span><kbd>鼠标</kbd>瞄准射击</span>
+              <span><kbd>Shift</kbd>冲刺</span>
+              <span><kbd>1-6</kbd>切枪</span>
+              <span><kbd>Q E 空格</kbd>技能</span>
+              <span><kbd>TAB</kbd>芯片</span>
+            </div>
+            <div id="loading-status" class="loading-status">正在加载资源...</div>
+            <a
+              class="kirino-credit-pill"
+              href="https://kirinoloot.com/go/#showcase-nullsector"
+              target="_blank"
+              rel="noopener noreferrer"
+              >⚡ Kirino Go v0.6.0 规则与资产编译器驱动 · E01–E06 全绿校验 ↗</a
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- 结算界面 -->
+      <div id="end-overlay" class="overlay hidden">
+        <div class="overlay-card compact">
+          <div id="end-eyebrow" class="eyebrow">信号中断</div>
+          <h2 id="end-title" class="end-title">行动中止</h2>
+          <p id="end-stats" class="subtitle"></p>
+          <div class="overlay-actions center">
+            <button id="btn-retry" class="btn-primary">再次出发</button>
+            <button id="btn-end-lab" class="btn-lab">换装与强化</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
